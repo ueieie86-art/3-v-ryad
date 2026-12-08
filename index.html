@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Остров Сокровищ</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;overflow:hidden;}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#0a0716;color:#eae7fa;user-select:none;display:flex;align-items:center;justify-content:center;}
+  .screen{position:fixed;inset:0;display:none;overflow:hidden;}
+  .screen.active{display:flex;}
+
+  #screen-map{flex-direction:column;background:linear-gradient(180deg,#8ecae6,#caf0f8);}
+  .map-header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;z-index:10;gap:6px;background:linear-gradient(180deg,rgba(10,30,50,.55),transparent);color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.4);}
+  .coin-pill{background:linear-gradient(160deg,#ffd166,#e8a317);color:#3a2500;font-weight:900;padding:5px 10px;border-radius:20px;font-size:13px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5);}
+  .dia-pill{background:linear-gradient(160deg,#8ee0ff,#4a9fd8);color:#0a2540;font-weight:900;padding:5px 10px;border-radius:20px;font-size:13px;display:flex;align-items:center;gap:4px;box-shadow:0 3px 10px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5);}
+  .island-title{font-size:15px;font-weight:900;letter-spacing:.02em;flex:1;text-align:center;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5);white-space:nowrap;}
+  .map-container{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;}
+  .island-svg{width:100%;height:100%;max-height:100%;display:block;}
+  .map-footer{padding:10px 12px 16px;background:linear-gradient(0deg,rgba(10,30,50,.6),transparent);display:flex;justify-content:center;gap:8px;align-items:center;}
+  .btn-shipyard{flex:1;max-width:180px;background:linear-gradient(160deg,#8b5cf6,#6366f1 55%,#3b82f6);color:#fff;border:none;border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;box-shadow:0 8px 26px rgba(99,102,241,.5),inset 0 1px 0 rgba(255,255,255,.3);transition:.15s;}
+  .btn-shipyard:hover{transform:translateY(-2px);}
+  .btn-shipyard:active{transform:scale(.97);}
+  .ship-progress{background:rgba(255,255,255,.25);padding:2px 8px;border-radius:10px;font-size:11px;}
+  .icon-btn{width:46px;height:46px;border-radius:14px;background:linear-gradient(160deg,rgba(255,255,255,.25),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.4);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.4);position:relative;transition:.15s;flex-shrink:0;}
+  .icon-btn:hover{transform:translateY(-2px);}
+  .icon-btn:active{transform:scale(.95);}
+  .icon-btn .badge{position:absolute;top:-3px;right:-3px;background:#ff4757;color:#fff;font-size:10px;font-weight:900;padding:2px 6px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.4);animation:badgePulse 1.5s ease-in-out infinite;}
+  @keyframes badgePulse{0%,100%{transform:scale(1);}50%{transform:scale(1.15);}}
+
+  .node{cursor:pointer;transition:.2s;}
+  .node.locked{cursor:default;}
+  .node:not(.locked):hover circle{filter:brightness(1.15);}
+  .node.current circle{animation:nodePulse 1.6s ease-in-out infinite;}
+  @keyframes nodePulse{0%,100%{filter:drop-shadow(0 0 0 rgba(59,130,246,0));}50%{filter:drop-shadow(0 0 10px rgba(59,130,246,.9));}}
+  .node.current circle{stroke:#fff;stroke-width:3;}
+
+  #screen-game{flex-direction:column;background:radial-gradient(900px 600px at 50% -10%,#35215f 0%,transparent 60%),radial-gradient(700px 500px at 90% 110%,#14324f 0%,transparent 55%),radial-gradient(600px 400px at 5% 100%,#3a1240 0%,transparent 55%),#0a0716;align-items:center;justify-content:center;}
+  .game-wrap{width:100%;max-width:470px;padding:10px;display:flex;flex-direction:column;gap:8px;}
+  .game-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;}
+  .back-btn{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;}
+  .back-btn:hover{background:rgba(255,255,255,.16);}
+  .level-info{flex:1;text-align:center;font-size:15px;font-weight:700;color:#fff;}
+  .level-info b{color:#ffd166;}
+  .game-hud{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .stat{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:6px;text-align:center;backdrop-filter:blur(8px);}
+  .stat .lbl{display:block;font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:#9d97c9;margin-bottom:1px;}
+  .stat b{font-size:16px;font-weight:800;color:#fff;}
+  .stat b.warn{color:#ff9a9a;}
+  .goals{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;min-height:34px;}
+  .goal{display:flex;align-items:center;gap:6px;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:4px 11px 4px 6px;font-size:12.5px;font-weight:600;color:#d9d5f0;transition:.3s;}
+  .goal.done{border-color:#4ee39a;color:#8fffbf;box-shadow:0 0 14px rgba(78,227,154,.35);background:linear-gradient(160deg,rgba(78,227,154,.18),rgba(78,227,154,.05));}
+  .goal .g-icon{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:15px;color:#ffd166;}
+  .goal .g-icon svg{width:22px;height:22px;display:block;}
+  .board-wrap{width:100%;aspect-ratio:1/1;position:relative;}
+  #board{position:absolute;inset:0;border-radius:18px;background:linear-gradient(160deg,rgba(30,20,60,.85),rgba(14,10,32,.92));border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 45px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08),0 0 60px rgba(110,70,220,.12);overflow:hidden;touch-action:none;}
+  #board.shake{animation:boardShake .28s ease;}
+  @keyframes boardShake{0%,100%{transform:translate(0,0);}25%{transform:translate(-3px,2px);}50%{transform:translate(3px,-2px);}75%{transform:translate(-2px,-1px);}}
+  #cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);}
+  #cells div{border-radius:9px;margin:2px;background:rgba(255,255,255,.028);}
+  #cells div.alt{background:rgba(255,255,255,.055);}
+  .gem{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .23s cubic-bezier(.3,1.4,.5,1);will-change:transform;cursor:pointer;padding:2.5px;}
+  .gem-inner{width:100%;height:100%;transition:transform .16s ease,filter .16s ease;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55));}
+  .gem-inner svg{width:100%;height:100%;display:block;}
+  .gem-inner.sel{transform:scale(1.15);filter:drop-shadow(0 0 10px rgba(255,255,255,.85)) brightness(1.25);}
+  .gem-inner.pop{animation:popOut .3s cubic-bezier(.4,0,.6,1) forwards;}
+  @keyframes popOut{0%{transform:scale(1);opacity:1;}40%{transform:scale(1.35) rotate(12deg);opacity:1;filter:brightness(2);}100%{transform:scale(0) rotate(-25deg);opacity:0;}}
+  .gem-inner.born{animation:bornIn .3s ease;}
+  @keyframes bornIn{0%{transform:scale(.3);}70%{transform:scale(1.15);}100%{transform:scale(1);}}
+  .gem-inner.shatter{animation:shatter .4s cubic-bezier(.3,1.4,.5,1);}
+  @keyframes shatter{0%{transform:scale(1) rotate(0);filter:brightness(1);}30%{transform:scale(1.25) rotate(-8deg);filter:brightness(2.5) drop-shadow(0 0 12px #fff);}100%{transform:scale(1) rotate(0);filter:brightness(1);}}
+  .float-text{position:absolute;transform:translate(-50%,-50%);pointer-events:none;font-weight:900;font-size:19px;color:#fff;z-index:20;text-shadow:0 0 14px rgba(255,200,80,.95),0 2px 4px rgba(0,0,0,.7);animation:floatUp .95s ease-out forwards;white-space:nowrap;}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,-50%) scale(.5);}25%{opacity:1;transform:translate(-50%,-70%) scale(1.15);}100%{opacity:0;transform:translate(-50%,-190%) scale(.95);}}
+  .toolbar{display:flex;gap:9px;justify-content:center;}
+  .tool-btn{flex:1;max-width:110px;background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:9px;font-size:20px;cursor:pointer;color:#fff;transition:.18s;display:flex;align-items:center;justify-content:center;position:relative;}
+  .tool-btn:hover:not(:disabled){transform:translateY(-2px);border-color:rgba(255,255,255,.3);}
+  .tool-btn:active:not(:disabled){transform:scale(.96);}
+  .tool-btn:disabled{opacity:.32;cursor:not-allowed;}
+  .tool-btn.active{border-color:#ffd166;background:linear-gradient(160deg,rgba(255,209,102,.28),rgba(255,209,102,.08));box-shadow:0 0 18px rgba(255,209,102,.55);}
+  .tool-btn .tc{position:absolute;right:5px;top:3px;font-size:10.5px;font-weight:800;background:#ffd166;color:#241a00;border-radius:8px;padding:1px 6px;}
+
+  #screen-ship{flex-direction:column;background:radial-gradient(700px 400px at 50% 0%,#3a5a7a,transparent 60%),linear-gradient(180deg,#1a2a3a 0%,#0a1520 100%);align-items:center;justify-content:flex-start;overflow-y:auto;}
+  .shipyard-wrap{width:100%;max-width:470px;padding:10px 14px 30px;display:flex;flex-direction:column;gap:10px;}
+  .shipyard-title{text-align:center;font-size:22px;font-weight:900;margin:4px 0 2px;background:linear-gradient(90deg,#ffd166,#ff7eb3,#8ee0ff);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .stage-bar{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:7px 12px;font-size:12px;text-align:center;color:#b9b3dd;margin-bottom:4px;}
+  .stage-bar b{color:#8ee0ff;}
+  .stage-bar .bar{height:5px;background:rgba(0,0,0,.35);border-radius:3px;margin-top:6px;overflow:hidden;}
+  .stage-bar .bar-fill{height:100%;background:linear-gradient(90deg,#ffd166,#4ee39a);border-radius:3px;transition:width .4s;}
+  .raft-view{position:relative;padding:10px 0;background:linear-gradient(180deg,transparent,rgba(45,140,191,.15));border-radius:20px;}
+  .raft-svg{width:100%;max-height:230px;display:block;}
+  .raft-part{transition:opacity .4s ease;}
+  .materials{display:flex;flex-direction:column;gap:8px;}
+  .material-row{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:9px 12px;transition:.2s;}
+  .material-row.done{border-color:rgba(78,227,154,.35);background:rgba(78,227,154,.06);}
+  .material-row.locked{opacity:.55;border-style:dashed;}
+  .material-row.locked .mat-name{color:#8ee0ff;}
+  .mat-icon{font-size:24px;width:32px;text-align:center;flex-shrink:0;}
+  .mat-info{flex:1;min-width:0;}
+  .mat-name{font-size:13.5px;font-weight:800;color:#fff;margin-bottom:1px;display:flex;gap:6px;align-items:center;}
+  .mat-progress{font-size:12px;color:#9d97c9;font-weight:600;}
+  .mat-progress span:first-child{color:#8ee0ff;}
+  .buy-mat{background:linear-gradient(160deg,#ffd166,#f5a623);color:#3a2500;border:none;border-radius:11px;padding:8px 11px;font-size:12.5px;font-weight:900;cursor:pointer;min-width:68px;box-shadow:0 3px 10px rgba(245,166,35,.4);transition:.15s;}
+  .buy-mat:hover:not(:disabled){transform:translateY(-1px);}
+  .buy-mat:disabled{background:rgba(255,255,255,.1);color:#6f6a94;box-shadow:none;cursor:not-allowed;}
+  .main-btn{width:100%;padding:15px;border:none;border-radius:15px;background:linear-gradient(160deg,#8b5cf6,#6366f1 55%,#3b82f6);color:#fff;font-size:16px;font-weight:900;cursor:pointer;letter-spacing:.02em;box-shadow:0 8px 26px rgba(99,102,241,.5),inset 0 1px 0 rgba(255,255,255,.25);transition:.18s;}
+  .main-btn:hover:not(:disabled){transform:translateY(-2px);}
+  .main-btn:active:not(:disabled){transform:scale(.98);}
+  .main-btn:disabled{background:rgba(255,255,255,.08);color:#6f6a94;box-shadow:none;cursor:not-allowed;}
+  .main-btn.gold{background:linear-gradient(160deg,#ffd166,#f5a623);color:#3a2500;box-shadow:0 8px 26px rgba(245,166,35,.55);}
+
+  #screen-sail{background:#7ec8e3;}
+  .sail-scene{position:relative;width:100%;height:100%;}
+  .sail-svg{position:absolute;inset:0;width:100%;height:100%;}
+  .waves{animation:waveMove 3s ease-in-out infinite;}
+  @keyframes waveMove{0%,100%{transform:translateX(0);}50%{transform:translateX(-15px);}}
+  .sail-text{position:absolute;left:0;right:0;top:40px;text-align:center;font-size:22px;font-weight:900;color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.4);z-index:10;transition:opacity .4s;}
+
+  #screen-treasure{background:radial-gradient(circle at 50% 40%,#4a2d6a 0%,#1a0f2e 60%,#080514 100%);flex-direction:column;align-items:center;justify-content:center;padding:20px;}
+  .treasure-title{font-size:26px;font-weight:900;margin-bottom:4px;text-align:center;background:linear-gradient(90deg,#ffd166,#ff7eb3,#8ee0ff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:treasureTitleIn .8s ease;}
+  @keyframes treasureTitleIn{from{transform:translateY(-30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .treasure-subtitle{color:#9d97c9;font-size:14px;margin-bottom:20px;text-align:center;}
+  .chest-wrap{position:relative;width:min(70vw,260px);aspect-ratio:1;}
+  .chest-svg{width:100%;height:100%;display:block;filter:drop-shadow(0 8px 30px rgba(255,180,80,.4));}
+  .chest-lid{transform-origin:100px 100px;transition:transform .8s cubic-bezier(.4,0,.6,1);}
+  .chest-open .chest-lid{transform:rotateX(75deg);}
+  .chest-rays{opacity:0;transition:opacity .5s;}
+  .chest-open .chest-rays{opacity:1;}
+  .chest-shine{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 60%,rgba(255,220,100,.7),transparent 60%);opacity:0;transition:opacity .6s;}
+  .chest-open .chest-shine{opacity:1;}
+  .loot-row{display:flex;gap:20px;margin:20px 0 30px;justify-content:center;animation:lootIn .8s ease .6s backwards;}
+  @keyframes lootIn{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .loot-item{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:10px 16px;font-size:18px;font-weight:900;color:#fff;}
+  .loot-item .loot-icon{font-size:24px;}
+
+  .overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,4,16,.85);backdrop-filter:blur(7px);z-index:100;padding:16px;opacity:1;transition:opacity .25s;}
+  .overlay.hidden{opacity:0;pointer-events:none;}
+  .panel{width:min(94vw,440px);max-height:88vh;overflow-y:auto;background:linear-gradient(165deg,#221741,#130d2a 60%,#0d0920);border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px 18px;text-align:center;box-shadow:0 25px 70px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.12);animation:panelIn .32s cubic-bezier(.2,1.3,.5,1);}
+  @keyframes panelIn{from{transform:scale(.85) translateY(18px);opacity:0;}to{transform:scale(1) translateY(0);opacity:1;}}
+  .panel h2{margin:0 0 10px;font-size:23px;font-weight:900;background:linear-gradient(90deg,#ffd166,#ff7eb3,#8ee0ff);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .panel p{margin:8px 0;color:#b9b3dd;font-size:14px;line-height:1.5;}
+  .stars{font-size:44px;letter-spacing:8px;margin:8px 0;color:#3a3055;}
+  .stars span.on{color:#ffd166;text-shadow:0 0 20px rgba(255,209,102,.9);display:inline-block;animation:starPop .5s backwards;}
+  .stars span:nth-child(1){animation-delay:.05s}
+  .stars span:nth-child(2){animation-delay:.2s}
+  .stars span:nth-child(3){animation-delay:.35s}
+  @keyframes starPop{from{transform:scale(0) rotate(-60deg);opacity:0;}to{transform:scale(1) rotate(0);opacity:1;}}
+  .reward-badge{display:inline-block;margin:8px auto;background:linear-gradient(160deg,#ffd166,#e8a317);color:#3a2500;padding:8px 18px;border-radius:20px;font-size:16px;font-weight:900;box-shadow:0 4px 14px rgba(245,166,35,.5);}
+  .panel .main-btn{margin-top:16px;}
+  .panel .main-btn.ghost{background:rgba(255,255,255,.08);box-shadow:none;border:1px solid rgba(255,255,255,.15);font-size:14px;padding:11px;margin-top:8px;}
+  .list{display:flex;flex-direction:column;gap:8px;margin-top:8px;text-align:left;}
+  .list-item{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:10px 11px;transition:.2s;}
+  .list-item:hover{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.07);}
+  .list-item.owned{opacity:.55;border-color:rgba(78,227,154,.3);}
+  .list-item.locked-ach{opacity:.6;}
+  .li-icon{font-size:22px;width:32px;text-align:center;flex-shrink:0;}
+  .li-body{flex:1;min-width:0;}
+  .li-name{font-size:13px;font-weight:800;color:#fff;display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;}
+  .li-lvl{font-size:10.5px;font-weight:700;color:#8ee0ff;}
+  .li-desc{font-size:11px;color:#9d97c9;margin-top:1px;line-height:1.35;}
+  .li-btn{flex-shrink:0;background:linear-gradient(160deg,#8ee0ff,#4a9fd8);color:#0a2540;border:none;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:900;cursor:pointer;transition:.15s;box-shadow:0 3px 10px rgba(74,159,216,.4);min-width:64px;}
+  .li-btn:hover:not(:disabled){transform:translateY(-1px);}
+  .li-btn:disabled{background:rgba(255,255,255,.1);color:#6f6a94;box-shadow:none;cursor:not-allowed;}
+  .li-btn.claim{background:linear-gradient(160deg,#4ee39a,#2eb872);color:#04200f;}
+  .trophy-count{font-size:13px;color:#9d97c9;margin-bottom:8px;}
+
+  @keyframes confettiFall{0%{transform:translateY(0) rotate(0);opacity:1;}100%{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+  @media(max-width:400px){
+    .map-header{padding:8px 8px;}
+    .coin-pill,.dia-pill{font-size:12px;padding:4px 8px;}
+    .island-title{font-size:13px;}
+    .icon-btn{width:42px;height:42px;font-size:18px;}
+    .btn-shipyard{font-size:12px;padding:10px;}
+    .mat-icon{font-size:22px;width:28px;}
+    .mat-name{font-size:12.5px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="screen-map" class="screen active">
+  <div class="map-header">
+    <div style="display:flex;gap:6px;flex-shrink:0;">
+      <div class="coin-pill">🪙 <b id="mapCoins">0</b></div>
+      <div class="dia-pill">💎 <b id="mapDiamonds">0</b></div>
+    </div>
+    <div class="island-title" id="islandTitle">Остров Надежды</div>
+    <div style="flex-shrink:0;width:0;"></div>
+  </div>
+  <div class="map-container" id="mapContainer"></div>
+  <div class="map-footer">
+    <button class="icon-btn" id="btnAchievements" title="Достижения">🏆<span class="badge" id="achBadge" style="display:none">!</span></button>
+    <button class="btn-shipyard" id="btnShipyard">⚓ Верфь <span class="ship-progress" id="shipProgress">0/6</span></button>
+    <button class="icon-btn" id="btnShop" title="Бусты">🛍️</button>
+    <button class="icon-btn" id="btnDaily" title="Награда">🎁<span class="badge" id="dailyBadge" style="display:none">!</span></button>
+  </div>
+</div>
+
+<div id="screen-game" class="screen">
+  <div class="game-wrap">
+    <div class="game-topbar">
+      <button class="back-btn" id="btnBackMap">←</button>
+      <div class="level-info">Уровень <b id="lvlNum">1</b></div>
+      <div style="width:38px"></div>
+    </div>
+    <div class="game-hud">
+      <div class="stat"><span class="lbl">Ходы</span><b id="movesLeft">20</b></div>
+      <div class="stat"><span class="lbl">Очки</span><b id="score">0</b></div>
+    </div>
+    <div class="goals" id="goals"></div>
+    <div class="board-wrap">
+      <div id="board"><div id="cells"></div></div>
+    </div>
+    <div class="toolbar">
+      <button class="tool-btn" id="btnHammer" title="Молот">🔨<span class="tc" id="hammerCount">1</span></button>
+      <button class="tool-btn" id="btnShuffle" title="Перемешать">🔀<span class="tc" id="shuffleCount">1</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-ship" class="screen">
+  <div class="shipyard-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <button class="back-btn" id="btnBackMap2">←</button>
+      <div class="level-info" id="shipyardTitle">⚓ Верфь</div>
+      <div style="display:flex;gap:6px;">
+        <div class="coin-pill">🪙 <b id="shipCoins">0</b></div>
+        <div class="dia-pill">💎 <b id="shipDiamonds">0</b></div>
+      </div>
+    </div>
+    <h2 class="shipyard-title" id="shipName">Постройте плот</h2>
+    <div class="stage-bar" id="stageBar"></div>
+    <div class="raft-view" id="raftView"></div>
+    <div class="materials" id="materialsList"></div>
+    <button class="main-btn" id="btnLaunch" disabled>Соберите материалы</button>
+  </div>
+</div>
+
+<div id="screen-sail" class="screen">
+  <div class="sail-scene">
+    <svg viewBox="0 0 400 400" class="sail-svg" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="skySail" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff9e80"/><stop offset="45%" stop-color="#ffd89b"/><stop offset="100%" stop-color="#aed9e8"/></linearGradient>
+        <linearGradient id="seaSail" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a9bc4"/><stop offset="100%" stop-color="#0f3f5c"/></linearGradient>
+      </defs>
+      <rect width="400" height="400" fill="url(#skySail)"/>
+      <circle cx="330" cy="90" r="42" fill="#fff4c8" opacity=".55"/>
+      <circle cx="330" cy="90" r="26" fill="#ffe89a"/>
+      <g opacity=".6" fill="#fff"><ellipse cx="70" cy="80" rx="40" ry="12"/><ellipse cx="90" cy="74" rx="26" ry="9"/></g>
+      <path d="M0 260 Q 20 240 60 245 Q 90 250 100 270 L 100 400 L 0 400 Z" fill="#c9a86a"/>
+      <ellipse cx="40" cy="270" rx="35" ry="18" fill="#6ab04c" opacity=".7"/>
+      <rect y="260" width="400" height="140" fill="url(#seaSail)"/>
+      <g class="waves">
+        <path d="M0 280 Q 25 275 50 280 T 100 280 T 150 280 T 200 280 T 250 280 T 300 280 T 350 280 T 400 280" stroke="#7fd6f0" stroke-width="2" fill="none" opacity=".55"/>
+        <path d="M0 305 Q 25 300 50 305 T 100 305 T 150 305 T 200 305 T 250 305 T 300 305 T 350 305 T 400 305" stroke="#7fd6f0" stroke-width="2" fill="none" opacity=".4"/>
+      </g>
+      <g id="farIsland" opacity="0">
+        <path d="M310 265 Q 330 220 365 228 Q 395 238 400 275 L 400 400 L 290 400 Z" fill="#8B6D3F"/>
+        <path d="M320 250 Q 345 232 375 242 L 395 262 L 320 262 Z" fill="#6ab04c"/>
+      </g>
+      <g id="sailShip" transform="translate(-120,280)">
+        <g transform="scale(0.75)">
+          <rect x="20" y="20" width="150" height="13" rx="6" fill="#8B5A2B"/>
+          <rect x="20" y="35" width="150" height="13" rx="6" fill="#7A4A20"/>
+          <rect x="20" y="50" width="150" height="13" rx="6" fill="#6B3E18"/>
+          <rect x="55" y="18" width="4" height="46" fill="#C4A35A"/>
+          <rect x="131" y="18" width="4" height="46" fill="#C4A35A"/>
+          <rect x="86" y="-30" width="4" height="70" fill="#5D4037"/>
+          <path d="M90 -22 L134 8 L90 38 Z" fill="#F5E6D3" stroke="#8B7355" stroke-width="1.5"/>
+          <path d="M86 -30 L108 -22 L86 -14 Z" fill="#222"/>
+          <path d="M10 65 Q 5 72 10 80 Q 15 72 10 65 Z" fill="#fff" opacity=".7"/>
+        </g>
+      </g>
+    </svg>
+    <div class="sail-text" id="sailText">Отплываем...</div>
+  </div>
+</div>
+
+<div id="screen-treasure" class="screen">
+  <h1 class="treasure-title" id="treasureTitle">Сокровище найдено!</h1>
+  <p class="treasure-subtitle" id="treasureSubtitle">Древние богатства этого острова теперь твои...</p>
+  <div class="chest-wrap">
+    <div class="chest-shine"></div>
+    <svg viewBox="0 0 200 180" class="chest-svg" id="chestSvg">
+      <defs>
+        <linearGradient id="chestWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a0522d"/><stop offset="100%" stop-color="#6B3E18"/></linearGradient>
+        <radialGradient id="lightRay" cx="50%" cy="100%" r="80%"><stop offset="0%" stop-color="#ffe89a" stop-opacity=".9"/><stop offset="100%" stop-color="#ffe89a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g class="chest-rays">
+        <polygon points="100,100 30,0 60,0" fill="url(#lightRay)"/>
+        <polygon points="100,100 80,0 100,0" fill="url(#lightRay)"/>
+        <polygon points="100,100 100,0 120,0" fill="url(#lightRay)"/>
+        <polygon points="100,100 140,0 170,0" fill="url(#lightRay)"/>
+      </g>
+      <ellipse cx="100" cy="160" rx="70" ry="10" fill="#000" opacity=".35"/>
+      <rect x="40" y="80" width="120" height="70" rx="5" fill="url(#chestWood)" stroke="#3d2410" stroke-width="3"/>
+      <rect x="40" y="100" width="120" height="6" fill="#3d2410"/>
+      <rect x="40" y="130" width="120" height="6" fill="#3d2410"/>
+      <g class="chest-lid">
+        <path d="M 40 80 Q 40 40 100 40 Q 160 40 160 80 Z" fill="#a0522d" stroke="#3d2410" stroke-width="3"/>
+        <path d="M 50 78 Q 50 48 100 48 Q 150 48 150 78" fill="none" stroke="#6B3E18" stroke-width="2"/>
+      </g>
+      <rect x="88" y="105" width="24" height="22" rx="2" fill="#ffd166" stroke="#3d2410" stroke-width="2.5"/>
+      <circle cx="100" cy="114" r="3.5" fill="#3d2410"/>
+      <rect x="98" y="114" width="4" height="8" fill="#3d2410"/>
+    </svg>
+  </div>
+  <div class="loot-row" id="lootRow"></div>
+  <button class="main-btn" id="btnTreasureDone" style="max-width:280px;display:none;">Продолжить</button>
+</div>
+
+<div id="overlay" class="overlay hidden"><div class="panel" id="panel"></div></div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = s => document.querySelector(s);
+const rnd = n => Math.floor(Math.random() * n);
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const fmt = n => n.toLocaleString('ru-RU');
+const today = () => new Date().toISOString().slice(0, 10);
+
+const ROWS = 8, COLS = 8, TYPES = 6;
+let uid = 0;
+const inB = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS;
+
+/* ============================================================
+   ЗВУК
+============================================================ */
+const Sound = {
+  ctx: null, ready: false,
+  init() { if (this.ready) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.ready = true; } catch(e) {} },
+  tone(freq, dur, type, vol, delayMs) {
+    if (!this.ctx) return;
+    setTimeout(() => {
+      try {
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+        o.frequency.value = freq; o.type = type || 'sine';
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(vol || 0.1, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g).connect(this.ctx.destination);
+        o.start(t); o.stop(t + dur);
+      } catch(e) {}
+    }, delayMs || 0);
+  },
+  swap() { this.tone(440, 0.08, 'sine', 0.05); },
+  match(combo) { const b = 500 + Math.min(combo - 1, 6) * 90; this.tone(b, 0.1, 'triangle', 0.07); this.tone(b * 1.5, 0.13, 'triangle', 0.05, 40); },
+  iceBreak() { this.tone(900, 0.1, 'square', 0.04); this.tone(600, 0.16, 'square', 0.03, 70); },
+  chainBreak() { this.tone(300, 0.1, 'sawtooth', 0.05); this.tone(450, 0.14, 'sawtooth', 0.04, 60); },
+  levelComplete() { [523, 659, 784, 1047].forEach((f,i) => this.tone(f, 0.22, 'triangle', 0.09, i*100)); },
+  levelFail() { [400, 320, 260].forEach((f,i) => this.tone(f, 0.25, 'sawtooth', 0.06, i*140)); },
+  coin() { this.tone(1000, 0.08, 'sine', 0.05); this.tone(1500, 0.1, 'sine', 0.04, 60); },
+  diamond() { this.tone(1400, 0.09, 'sine', 0.05); this.tone(1900, 0.14, 'sine', 0.05, 70); },
+  buy() { this.tone(700, 0.06, 'sine', 0.06); this.tone(1000, 0.1, 'sine', 0.05, 50); },
+  treasure() { [523, 659, 784, 1047, 1319, 1568].forEach((f,i) => this.tone(f, 0.3, 'triangle', 0.1, i*120)); },
+  fanfare() { [523, 523, 659, 784, 1047].forEach((f,i) => this.tone(f, 0.4, 'triangle', 0.1, i*150)); },
+};
+document.addEventListener('pointerdown', () => Sound.init(), { once: true });
+
+/* ============================================================
+   SVG КРИСТАЛЛОВ
+============================================================ */
+const GEM_DEFS = [
+  { c1:'#ffc2c2', c2:'#e63946', c3:'#7d0f1c', shape:'diamond'  },
+  { c1:'#b6f9d4', c2:'#12b886', c3:'#05563d', shape:'hexagon'  },
+  { c1:'#b3d4ff', c2:'#2f6fed', c3:'#0b2b6e', shape:'circle'   },
+  { c1:'#fff0b8', c2:'#f5a623', c3:'#8a5200', shape:'star'     },
+  { c1:'#e6c6ff', c2:'#8e44ec', c3:'#3c1580', shape:'pentagon' },
+  { c1:'#eafcff', c2:'#7ed6df', c3:'#3b7f8f', shape:'octagon'  },
+];
+function polyPts(n, r, cx, cy, rot) {
+  rot = (rot === undefined) ? -Math.PI/2 : rot;
+  const out = [];
+  for (let i = 0; i < n; i++) { const a = rot + i * 2 * Math.PI / n; out.push(`${(cx + r*Math.cos(a)).toFixed(2)},${(cy + r*Math.sin(a)).toFixed(2)}`); }
+  return out.join(' ');
+}
+function starPts(cx, cy, R, r, n) {
+  n = n || 5; const out = [];
+  for (let i = 0; i < n*2; i++) { const rad = (i % 2 === 0) ? R : r; const a = -Math.PI/2 + i*Math.PI/n; out.push(`${(cx + rad*Math.cos(a)).toFixed(2)},${(cy + rad*Math.sin(a)).toFixed(2)}`); }
+  return out.join(' ');
+}
+function iceOverlaySVG() {
+  return `<g opacity=".92">
+    <polygon points="12,22 30,8 55,10 78,6 88,28 90,58 82,82 58,92 32,90 12,78 8,52" fill="rgba(150,220,255,.5)" stroke="#c8f0ff" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M 22 30 L 32 48 L 26 64" stroke="#fff" stroke-width="2" fill="none" opacity=".7" stroke-linecap="round"/>
+    <path d="M 58 18 L 70 34" stroke="#fff" stroke-width="1.5" fill="none" opacity=".7" stroke-linecap="round"/>
+    <path d="M 55 72 L 72 82 L 78 62" stroke="#fff" stroke-width="1.5" fill="none" opacity=".6" stroke-linecap="round"/>
+  </g>`;
+}
+function chainOverlaySVG() {
+  return `<g>
+    <line x1="16" y1="16" x2="84" y2="84" stroke="#3a3a3a" stroke-width="5.5" stroke-linecap="round" opacity=".95"/>
+    <line x1="84" y1="16" x2="16" y2="84" stroke="#3a3a3a" stroke-width="5.5" stroke-linecap="round" opacity=".95"/>
+    <line x1="16" y1="16" x2="84" y2="84" stroke="#9a9a9a" stroke-width="2" stroke-linecap="round"/>
+    <line x1="84" y1="16" x2="16" y2="84" stroke="#9a9a9a" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="26" cy="26" r="6" fill="none" stroke="#c5c5c5" stroke-width="2.2"/>
+    <circle cx="50" cy="50" r="6" fill="none" stroke="#c5c5c5" stroke-width="2.2"/>
+    <circle cx="74" cy="74" r="6" fill="none" stroke="#c5c5c5" stroke-width="2.2"/>
+    <circle cx="74" cy="26" r="6" fill="none" stroke="#c5c5c5" stroke-width="2.2"/>
+    <circle cx="26" cy="74" r="6" fill="none" stroke="#c5c5c5" stroke-width="2.2"/>
+  </g>`;
+}
+function gemSVG(type, powerup, obstacle) {
+  const id = 'g' + (uid++);
+  let base = '';
+  if (powerup === 'rainbow') {
+    base = `<circle cx="50" cy="50" r="43" fill="url(#r${id})" stroke="#180d33" stroke-width="3.5"/>
+      <circle cx="50" cy="50" r="27" fill="none" stroke="#fff" stroke-width="3.5" opacity=".85" stroke-dasharray="7 7" stroke-linecap="round"/>`;
+    const defs = `<linearGradient id="r${id}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ff4d6d"/><stop offset="20%" stop-color="#ffb703"/>
+        <stop offset="40%" stop-color="#8ee06a"/><stop offset="60%" stop-color="#38d9d9"/>
+        <stop offset="80%" stop-color="#6c8cff"/><stop offset="100%" stop-color="#c77dff"/></linearGradient>`;
+    return `<svg viewBox="0 0 100 100"><defs>${defs}</defs>${base}</svg>`;
+  }
+  const d = GEM_DEFS[type]; const sw = 3.5;
+  let shape = '';
+  switch (d.shape) {
+    case 'diamond': shape = `<polygon points="50,6 90,50 50,94 10,50" fill="url(#p${id})" stroke="${d.c3}" stroke-width="${sw}" stroke-linejoin="round"/>`; break;
+    case 'hexagon': shape = `<polygon points="${polyPts(6,44,50,50)}" fill="url(#p${id})" stroke="${d.c3}" stroke-width="${sw}" stroke-linejoin="round"/>`; break;
+    case 'circle':  shape = `<circle cx="50" cy="50" r="43" fill="url(#p${id})" stroke="${d.c3}" stroke-width="${sw}"/>`; break;
+    case 'star':    shape = `<polygon points="${starPts(50,52,45,19,5)}" fill="url(#p${id})" stroke="${d.c3}" stroke-width="${sw}" stroke-linejoin="round"/>`; break;
+    case 'pentagon':shape = `<polygon points="${polyPts(5,45,50,50)}" fill="url(#p${id})" stroke="${d.c3}" stroke-width="${sw}" stroke-linejoin="round"/>`; break;
+    case 'octagon': shape = `<polygon points="${polyPts(8,44,50,50,-Math.PI/8)}" fill="url(#p${id})" stroke="${d.c3}" stroke-width="${sw}" stroke-linejoin="round"/>`; break;
+  }
+  const shine = `<ellipse cx="38" cy="33" rx="15" ry="9" fill="#fff" opacity=".5" transform="rotate(-32 38 33)"/>`;
+  let pOverlay = '';
+  if (powerup === 'lineH') pOverlay = `<g opacity=".96"><rect x="8" y="41" width="84" height="18" rx="9" fill="#fff" stroke="${d.c3}" stroke-width="2.5"/></g>`;
+  else if (powerup === 'lineV') pOverlay = `<g opacity=".96"><rect x="41" y="8" width="18" height="84" rx="9" fill="#fff" stroke="${d.c3}" stroke-width="2.5"/></g>`;
+  else if (powerup === 'bomb') pOverlay = `<g opacity=".96"><circle cx="50" cy="50" r="19" fill="#fff" stroke="${d.c3}" stroke-width="2.5"/><circle cx="50" cy="50" r="9" fill="${d.c3}"/></g>`;
+  let obsOverlay = '';
+  if (obstacle === 'ice') obsOverlay = iceOverlaySVG();
+  else if (obstacle === 'chain') obsOverlay = chainOverlaySVG();
+  return `<svg viewBox="0 0 100 100">
+    <defs><radialGradient id="p${id}" cx="34%" cy="28%" r="82%">
+      <stop offset="0%" stop-color="${d.c1}"/><stop offset="52%" stop-color="${d.c2}"/><stop offset="100%" stop-color="${d.c3}"/>
+    </radialGradient></defs>${shape}${shine}${pOverlay}${obsOverlay}</svg>`;
+}
+
+/* ============================================================
+   КОНТЕНТ — ОСТРОВА И ДЕТАЛИ КОРАБЛЕЙ
+============================================================ */
+const ISLANDS = [
+  {
+    name: 'Остров Надежды',
+    shipName: 'Постройте плот',
+    shipSVG: 'raft',
+    materials: [
+      { key: 'logs',  name: 'Брёвна',  icon: '🪵', need: 10, cost: 8,   unlock: 1 },
+      { key: 'rope',  name: 'Верёвки', icon: '🪢', need: 5,  cost: 15,  unlock: 2 },
+      { key: 'mast',  name: 'Мачта',   icon: '🌴', need: 1,  cost: 100, unlock: 3 },
+      { key: 'cloth', name: 'Ткань',   icon: '🧵', need: 4,  cost: 50,  unlock: 4 },
+      { key: 'sail',  name: 'Парус',   icon: '⛵', need: 1,  cost: 150, unlock: 5 },
+      { key: 'flag',  name: 'Флаг',    icon: '🚩', need: 1,  cost: 100, unlock: 6 },
+    ],
+    levels: [
+      { moves: 25, goals: [{kind:'score', need: 300}] },
+      { moves: 24, goals: [{kind:'score', need: 500}, {kind:'collect', type:0, need: 5}] },
+      { moves: 24, goals: [{kind:'collect', type:1, need: 7}] },
+      { moves: 23, goals: [{kind:'score', need: 800}, {kind:'collect', type:2, need: 7}] },
+      { moves: 22, goals: [{kind:'collect', type:3, need: 10}, {kind:'collect', type:4, need: 10}] },
+      { moves: 22, goals: [{kind:'score', need: 1100}] },
+      { moves: 21, goals: [{kind:'collect', type:5, need: 10}, {kind:'score', need: 900}] },
+      { moves: 20, goals: [{kind:'score', need: 1400}, {kind:'collect', type:0, need: 10}] },
+      { moves: 20, goals: [{kind:'collect', type:1, need: 14}, {kind:'collect', type:2, need: 14}] },
+      { moves: 19, goals: [{kind:'score', need: 1800}] },
+    ],
+    treasure: null,
+  },
+  {
+    name: 'Ледяной Остров',
+    shipName: 'Постройте корабль',
+    shipSVG: 'ship',
+    materials: [
+      { key: 'keel',   name: 'Киль',     icon: '🪵', need: 1,  cost: 120, unlock: 1 },
+      { key: 'hull',   name: 'Обшивка',  icon: '🟫', need: 8,  cost: 25,  unlock: 2 },
+      { key: 'deck',   name: 'Палуба',   icon: '🟫', need: 1,  cost: 180, unlock: 3 },
+      { key: 'masts',  name: 'Мачты',    icon: '🌴', need: 2,  cost: 100, unlock: 4 },
+      { key: 'sails',  name: 'Паруса',   icon: '⛵', need: 2,  cost: 150, unlock: 5 },
+      { key: 'anchor', name: 'Якорь',    icon: '⚓', need: 1,  cost: 250, unlock: 6 },
+      { key: 'wheel',  name: 'Штурвал',  icon: '🎡', need: 1,  cost: 300, unlock: 7 },
+      { key: 'flag',   name: 'Флаг',     icon: '🚩', need: 1,  cost: 200, unlock: 8 },
+    ],
+    levels: [
+      { moves: 24, ice: 4,  goals: [{kind:'score', need: 600}, {kind:'ice', need: 4}] },
+      { moves: 23, ice: 6,  goals: [{kind:'score', need: 900}, {kind:'ice', need: 6}] },
+      { moves: 22, ice: 8,  goals: [{kind:'collect', type:0, need: 10}, {kind:'ice', need: 8}] },
+      { moves: 22, ice: 8,  goals: [{kind:'score', need: 1300}, {kind:'ice', need: 8}] },
+      { moves: 21, ice: 10, goals: [{kind:'collect', type:2, need: 15}, {kind:'ice', need: 10}] },
+      { moves: 20, ice: 10, goals: [{kind:'score', need: 1800}, {kind:'ice', need: 10}] },
+      { moves: 20, ice: 12, goals: [{kind:'ice', need: 12}, {kind:'collect', type:3, need: 12}] },
+      { moves: 19, ice: 12, goals: [{kind:'score', need: 2400}, {kind:'ice', need: 12}] },
+      { moves: 19, ice: 14, goals: [{kind:'collect', type:4, need: 20}, {kind:'ice', need: 14}] },
+      { moves: 18, ice: 14, goals: [{kind:'score', need: 3200}, {kind:'ice', need: 14}] },
+    ],
+    treasure: { coins: 500, diamonds: 25 },
+  },
+  {
+    name: 'Остров Цепей',
+    shipName: 'Постройте фрегат',
+    shipSVG: 'frigate',
+    materials: [
+      { key: 'keel',    name: 'Киль',         icon: '🪵', need: 1,  cost: 200, unlock: 1 },
+      { key: 'hull',    name: 'Обшивка',      icon: '🟫', need: 10, cost: 30,  unlock: 2 },
+      { key: 'decks',   name: 'Палубы',       icon: '🟫', need: 2,  cost: 200, unlock: 3 },
+      { key: 'masts',   name: 'Мачты',        icon: '🌴', need: 3,  cost: 120, unlock: 4 },
+      { key: 'sails',   name: 'Паруса',       icon: '⛵', need: 3,  cost: 180, unlock: 5 },
+      { key: 'anchor',  name: 'Якорь',        icon: '⚓', need: 1,  cost: 300, unlock: 6 },
+      { key: 'wheel',   name: 'Штурвал',      icon: '🎡', need: 1,  cost: 350, unlock: 7 },
+      { key: 'cannons', name: 'Пушки',        icon: '💣', need: 4,  cost: 100, unlock: 8 },
+      { key: 'flag',    name: 'Флаг',         icon: '🚩', need: 1,  cost: 150, unlock: 9 },
+    ],
+    levels: [
+      { moves: 24, chain: 4,  goals: [{kind:'score', need: 700}, {kind:'chain', need: 4}] },
+      { moves: 23, chain: 6,  goals: [{kind:'score', need: 1000}, {kind:'chain', need: 6}] },
+      { moves: 22, chain: 8,  goals: [{kind:'collect', type:1, need: 12}, {kind:'chain', need: 8}] },
+      { moves: 22, chain: 8,  goals: [{kind:'score', need: 1500}, {kind:'chain', need: 8}] },
+      { moves: 21, chain: 10, goals: [{kind:'collect', type:3, need: 15}, {kind:'chain', need: 10}] },
+      { moves: 20, chain: 10, goals: [{kind:'score', need: 2000}, {kind:'chain', need: 10}] },
+      { moves: 20, chain: 12, goals: [{kind:'chain', need: 12}, {kind:'collect', type:5, need: 12}] },
+      { moves: 19, chain: 12, goals: [{kind:'score', need: 2600}, {kind:'chain', need: 12}] },
+      { moves: 19, chain: 14, goals: [{kind:'collect', type:0, need: 20}, {kind:'chain', need: 14}] },
+      { moves: 18, chain: 14, goals: [{kind:'score', need: 3500}, {kind:'chain', need: 14}] },
+    ],
+    treasure: { coins: 1000, diamonds: 40 },
+  },
+  {
+    name: 'Сокровищница',
+    shipName: 'Постройте флагман',
+    shipSVG: 'flagship',
+    materials: [
+      { key: 'keel',    name: 'Киль',        icon: '🪵', need: 1,  cost: 250, unlock: 1 },
+      { key: 'hull',    name: 'Обшивка',     icon: '🟫', need: 15, cost: 30,  unlock: 2 },
+      { key: 'decks',   name: 'Палубы',      icon: '🟫', need: 3,  cost: 200, unlock: 3 },
+      { key: 'masts',   name: 'Мачты',       icon: '🌴', need: 4,  cost: 125, unlock: 4 },
+      { key: 'sails',   name: 'Паруса',      icon: '⛵', need: 4,  cost: 175, unlock: 5 },
+      { key: 'anchors', name: 'Якоря',       icon: '⚓', need: 2,  cost: 300, unlock: 6 },
+      { key: 'wheel',   name: 'Штурвал',     icon: '🎡', need: 1,  cost: 350, unlock: 7 },
+      { key: 'cannons', name: 'Пушки',       icon: '💣', need: 6,  cost: 100, unlock: 8 },
+      { key: 'cabin',   name: 'Каюта',       icon: '🏠', need: 1,  cost: 400, unlock: 9 },
+      { key: 'flag',    name: 'Флаг',        icon: '🚩', need: 1,  cost: 150, unlock: 10 },
+    ],
+    levels: [
+      { moves: 25, ice: 4,  chain: 4,  goals: [{kind:'score', need: 800}, {kind:'ice', need: 4}, {kind:'chain', need: 4}] },
+      { moves: 24, ice: 5,  chain: 5,  goals: [{kind:'score', need: 1100}, {kind:'ice', need: 5}, {kind:'chain', need: 5}] },
+      { moves: 23, ice: 6,  chain: 6,  goals: [{kind:'collect', type:0, need: 12}, {kind:'ice', need: 6}, {kind:'chain', need: 6}] },
+      { moves: 22, ice: 7,  chain: 7,  goals: [{kind:'score', need: 1500}, {kind:'ice', need: 7}, {kind:'chain', need: 7}] },
+      { moves: 22, ice: 8,  chain: 8,  goals: [{kind:'collect', type:2, need: 18}, {kind:'ice', need: 8}, {kind:'chain', need: 8}] },
+      { moves: 21, ice: 9,  chain: 9,  goals: [{kind:'score', need: 2000}, {kind:'ice', need: 9}, {kind:'chain', need: 9}] },
+      { moves: 20, ice: 10, chain: 10, goals: [{kind:'ice', need: 10}, {kind:'chain', need: 10}, {kind:'collect', type:4, need: 15}] },
+      { moves: 20, ice: 11, chain: 11, goals: [{kind:'score', need: 2600}, {kind:'ice', need: 11}, {kind:'chain', need: 11}] },
+      { moves: 19, ice: 12, chain: 12, goals: [{kind:'collect', type:1, need: 25}, {kind:'ice', need: 12}, {kind:'chain', need: 12}] },
+      { moves: 18, ice: 14, chain: 14, goals: [{kind:'score', need: 3500}, {kind:'ice', need: 14}, {kind:'chain', need: 14}] },
+    ],
+    treasure: { coins: 2000, diamonds: 60 },
+  },
+];
+
+const BOOSTS = [
+  { key: 'rainbowStart', icon: '🎨', name: 'Радужный на старте', desc: 'Каждый уровень начинается с радужного кристалла', cost: 35, max: 1 },
+  { key: 'bombStart',    icon: '💣', name: 'Бомба на старте',    desc: 'Каждый уровень начинается с бомбы', cost: 25, max: 1 },
+  { key: 'hammer',       icon: '🔨', name: 'Мастер молота',      desc: '+1 молот на каждый уровень', cost: 20, max: 2 },
+  { key: 'shuffle',      icon: '🔀', name: 'Мастер перемешивания', desc: '+1 перемешивание на каждый уровень', cost: 15, max: 2 },
+  { key: 'moves',        icon: '⏱️', name: 'Ход времени',        desc: '+5 ходов на каждый уровень', cost: 25, max: 1 },
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first',   icon: '⭐', name: 'Первый шаг',    desc: 'Пройди первый уровень', reward: 3,   check: s => s.levels[0].completed },
+  { id: 'five',    icon: '🌟', name: 'Опытный',       desc: 'Пройди 5 уровней', reward: 5,         check: s => s.levels.filter(l => l.completed).length >= 5 },
+  { id: 'ten',     icon: '✨', name: 'Островитянин',  desc: 'Пройди 10 уровней', reward: 10,       check: s => s.levels.filter(l => l.completed).length >= 10 },
+  { id: 'raft',    icon: '🛶', name: 'Корабел',       desc: 'Построй первый плот', reward: 5,       check: s => s.shipLaunched[0] },
+  { id: 'sail',    icon: '⛵', name: 'Мореплаватель', desc: 'Открой Остров 2', reward: 8,           check: s => s.currentIsland >= 1 },
+  { id: 'three',   icon: '💫', name: 'Блеск',         desc: 'Пройди уровень на 3 звезды', reward: 3,  check: s => s.levels.some(l => l.stars === 3) },
+  { id: 'combo',   icon: '🔥', name: 'Комбо-мастер',  desc: 'Собери комбо ×5', reward: 5,             check: s => s.stats.maxCombo >= 5 },
+  { id: 'ice',     icon: '❄️', name: 'Ледокол',       desc: 'Разбей 30 кристаллов из льда', reward: 5, check: s => (s.stats.iceBroken || 0) >= 30 },
+  { id: 'chain',   icon: '⛓️', name: 'Разрушитель',   desc: 'Разбей 30 цепей', reward: 5,               check: s => (s.stats.chainBroken || 0) >= 30 },
+  { id: 'captain', icon: '🚢', name: 'Капитан',       desc: 'Пройди Остров 3', reward: 15,            check: s => s.currentIsland >= 2 },
+];
+
+/* ============================================================
+   СОХРАНЕНИЕ + МИГРАЦИЯ
+============================================================ */
+function defaultSave() {
+  return {
+    version: 4,
+    levels: Array.from({ length: 40 }, () => ({ completed: false, stars: 0 })),
+    coins: 0, diamonds: 0,
+    materials: ISLANDS.map(() => ({})),
+    currentIsland: 0,
+    shipLaunched: [false, false, false, false],
+    boosts: { rainbowStart: 0, bombStart: 0, hammer: 0, shuffle: 0, moves: 0 },
+    achievements: {},
+    stats: { maxCombo: 0, iceBroken: 0, chainBroken: 0 },
+    lastDaily: null,
+    treasureCollected: [true, false, false, false],
+    bonusesGiven: { welcome: false, firstWin: false },
+  };
+}
+
+// Возврат стоимости старых материалов при миграции
+function refundOldMaterials(oldMats) {
+  const oldPrices = [
+    { logs: 20, cloth: 30, rope: 40 },
+    { planks: 30, sails: 50, anchor: 200 },
+    { planks: 35, sails: 60, anchor: 200 },
+    { planks: 40, sails: 70, anchor: 200 },
+  ];
+  let refund = 0;
+  if (Array.isArray(oldMats)) {
+    for (let i = 0; i < oldMats.length; i++) {
+      if (!oldMats[i] || !oldPrices[i]) continue;
+      for (const k of Object.keys(oldMats[i])) {
+        if (oldPrices[i][k]) refund += (oldMats[i][k] || 0) * oldPrices[i][k];
+      }
+    }
+  }
+  return refund;
+}
+
+function migrate(v) {
+  const s = defaultSave();
+  if (!v) return s;
+  if (Array.isArray(v.levels)) {
+    s.levels = v.levels.map(l => ({...l}));
+    while (s.levels.length < 40) s.levels.push({ completed: false, stars: 0 });
+    s.levels = s.levels.slice(0, 40);
+  }
+  s.coins = v.coins || 0;
+  s.diamonds = v.diamonds || 0;
+  s.currentIsland = v.currentIsland || (v.raftLaunched ? 1 : 0);
+  if (v.raftLaunched) s.shipLaunched[0] = true;
+  if (v.shipLaunched) s.shipLaunched = v.shipLaunched.concat([false,false,false,false]).slice(0, 4);
+  if (v.boosts) s.boosts = { ...s.boosts, ...v.boosts };
+  if (v.achievements) s.achievements = { ...v.achievements };
+  if (v.stats) s.stats = { ...s.stats, ...v.stats };
+  s.lastDaily = v.lastDaily || null;
+  if (v.treasureCollected) s.treasureCollected = v.treasureCollected.concat([false,false,false]).slice(0, 4);
+  if (v.bonusesGiven) s.bonusesGiven = { ...s.bonusesGiven, ...v.bonusesGiven };
+
+  // Возврат старых материалов
+  if (v.materials) {
+    const refund = refundOldMaterials(v.materials);
+    s.coins += refund;
+  }
+
+  // Если корабль был уже спущен — заполнить материалы до максимума
+  for (let i = 0; i < s.shipLaunched.length; i++) {
+    if (s.shipLaunched[i] && ISLANDS[i]) {
+      for (const m of ISLANDS[i].materials) s.materials[i][m.key] = m.need;
+    }
+  }
+  return s;
+}
+
+let save;
+function loadSave() {
+  try {
+    const raw = localStorage.getItem('pirateSave_v4');
+    if (raw) { const s = JSON.parse(raw); if (s && s.version === 4) return s; }
+    const raw3 = localStorage.getItem('pirateSave_v3');
+    if (raw3) return migrate(JSON.parse(raw3));
+    const raw2 = localStorage.getItem('pirateSave_v2');
+    if (raw2) return migrate(JSON.parse(raw2));
+    const raw1 = localStorage.getItem('pirateSave_v1');
+    if (raw1) return migrate(JSON.parse(raw1));
+  } catch(e) {}
+  return defaultSave();
+}
+function persist() { try { localStorage.setItem('pirateSave_v4', JSON.stringify(save)); } catch(e) {} }
+save = loadSave();
+
+/* ============================================================
+   УТИЛИТЫ
+============================================================ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+}
+function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i+1); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function confetti() {
+  const colors = ['#ffd166','#ff7eb3','#8ee0ff','#4ee39a','#c77dff','#ff6b6b'];
+  const container = document.createElement('div');
+  container.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:200;overflow:hidden;';
+  document.body.appendChild(container);
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('div');
+    const color = colors[rnd(colors.length)];
+    const size = 6 + rnd(8);
+    p.style.cssText = `position:absolute;left:${rnd(100)}%;top:-20px;width:${size}px;height:${size}px;background:${color};border-radius:${rnd(2)?'50%':'2px'};animation:confettiFall ${1.5 + Math.random()*1.5}s linear ${Math.random()*0.5}s forwards;`;
+    container.appendChild(p);
+  }
+  setTimeout(() => container.remove(), 4000);
+}
+
+/* ============================================================
+   ПРОВЕРКА УРОВНЕЙ И ДЕТАЛЕЙ
+============================================================ */
+function isLevelUnlocked(g) {
+  if (g === 0) return true;
+  const islIdx = Math.floor(g / 10);
+  const localIdx = g % 10;
+  if (localIdx === 0) return save.currentIsland >= islIdx;
+  return save.levels[g-1].completed;
+}
+function isMaterialUnlocked(islIdx, unlockLevel) {
+  const globalIdx = islIdx * 10 + unlockLevel - 1;
+  return !!(save.levels[globalIdx] && save.levels[globalIdx].completed);
+}
+function countBought(islIdx) {
+  const mats = save.materials[islIdx] || {};
+  const list = ISLANDS[islIdx].materials;
+  let n = 0;
+  for (const m of list) if ((mats[m.key] || 0) >= m.need) n++;
+  return n;
+}
+
+/* ============================================================
+   КАРТА
+============================================================ */
+const NODE_POSITIONS = [
+  [70, 385], [120, 360], [165, 345], [215, 340], [260, 335],
+  [295, 305], [270, 268], [225, 265], [175, 258], [125, 238],
+];
+
+function islandSvgTemplate(idx) {
+  const configs = [
+    { sky1:'#7ec8e3', sky2:'#d6ecf5', sea1:'#4aa8d4', sea2:'#1a5f85', land:'#c9a86a', grass:'#6ab04c',
+      deco: `<ellipse cx="175" cy="285" rx="72" ry="42" fill="#6ab04c" opacity=".7"/>
+        <ellipse cx="270" cy="315" rx="55" ry="32" fill="#6ab04c" opacity=".7"/>
+        <g transform="translate(115 285)"><rect x="-3" y="0" width="6" height="42" fill="#5D4037"/>
+          <path d="M0 0 Q -25 -15 -42 -2 Q -22 -8 0 2 Z" fill="#4caf50"/>
+          <path d="M0 0 Q 22 -15 40 -2 Q 20 -8 0 2 Z" fill="#4caf50"/>
+          <path d="M0 0 Q -8 -28 -22 -40 Q -3 -22 0 2 Z" fill="#4caf50"/>
+          <path d="M0 0 Q 10 -28 22 -38 Q 4 -20 0 2 Z" fill="#4caf50"/></g>
+        <g transform="translate(288 320)"><rect x="-3" y="0" width="6" height="36" fill="#5D4037"/>
+          <path d="M0 0 Q -22 -12 -38 0 Q -18 -6 0 2 Z" fill="#4caf50"/>
+          <path d="M0 0 Q 20 -12 36 0 Q 16 -6 0 2 Z" fill="#4caf50"/></g>
+        <g transform="translate(115 220)"><rect x="-12" y="-6" width="24" height="14" fill="#8B5A2B" stroke="#5D4037" stroke-width="1.5"/>
+          <path d="M -12 -6 Q 0 -16 12 -6" fill="#a0522d" stroke="#5D4037" stroke-width="1.5"/>
+          <rect x="-2" y="-2" width="4" height="6" fill="#ffd166"/></g>` },
+    { sky1:'#8bb8d8', sky2:'#dce8f0', sea1:'#4a7a95', sea2:'#1a3f55', land:'#e0ecf5', grass:'#e8f2f8',
+      deco: `<circle cx="330" cy="85" r="38" fill="#eaf2f8" opacity=".5"/><circle cx="330" cy="85" r="22" fill="#f8fafc"/>
+        <ellipse cx="55" cy="425" rx="32" ry="8" fill="#ddeaf5" opacity=".7"/>
+        <path d="M100 335 Q 130 295 170 305 Q 200 315 190 345 Q 170 365 130 355 Z" fill="#8a9ba8" opacity=".65"/>
+        <path d="M170 250 Q 200 140 240 250 Z" fill="#f8fafc" stroke="#a0b4c4" stroke-width="1.5"/>
+        <path d="M182 240 Q 200 175 218 240 Z" fill="#ffffff"/>
+        <g transform="translate(90 300)"><rect x="-2" y="0" width="4" height="20" fill="#3a2a1a"/>
+          <path d="M0 -5 L -12 10 L 12 10 Z" fill="#2a4a35"/><path d="M0 -18 L -10 -3 L 10 -3 Z" fill="#2a4a35"/></g>
+        <g transform="translate(315 310)"><rect x="-2" y="0" width="4" height="18" fill="#3a2a1a"/>
+          <path d="M0 -5 L -11 9 L 11 9 Z" fill="#2a4a35"/></g>` },
+    { sky1:'#a07a5a', sky2:'#e0c8a8', sea1:'#6a8a7a', sea2:'#2a4a3a', land:'#a08050', grass:'#7a8a3a',
+      deco: `<circle cx="320" cy="100" r="32" fill="#f5d09a" opacity=".6"/>
+        <ellipse cx="180" cy="300" rx="80" ry="45" fill="#8a7a3a" opacity=".65"/>
+        <g stroke="#3a2a1a" stroke-width="3" fill="none"><path d="M60 350 Q 180 280 320 350" stroke-dasharray="8 6" opacity=".7"/></g>
+        <g transform="translate(140 280)"><line x1="-18" y1="0" x2="18" y2="0" stroke="#555" stroke-width="4"/><line x1="0" y1="-18" x2="0" y2="18" stroke="#555" stroke-width="4"/><circle cx="0" cy="0" r="6" fill="#8a8a8a"/></g>
+        <g transform="translate(240 320)"><line x1="-16" y1="0" x2="16" y2="0" stroke="#555" stroke-width="4"/><line x1="0" y1="-16" x2="0" y2="16" stroke="#555" stroke-width="4"/><circle cx="0" cy="0" r="5" fill="#8a8a8a"/></g>
+        <g transform="translate(100 340)"><rect x="-2" y="0" width="4" height="22" fill="#3a2a1a"/>
+          <path d="M0 -8 Q -15 -2 -20 6 Q -12 4 0 2 Z" fill="#5a7a3a"/><path d="M0 -8 Q 15 -2 20 6 Q 12 4 0 2 Z" fill="#5a7a3a"/></g>` },
+    { sky1:'#7a4a6a', sky2:'#e0a8c0', sea1:'#5a3a6a', sea2:'#2a1a3a', land:'#8a5a3a', grass:'#7a4a4a',
+      deco: `<circle cx="320" cy="100" r="34" fill="#ffb8d8" opacity=".6"/><circle cx="320" cy="100" r="20" fill="#ffd8e8"/>
+        <ellipse cx="180" cy="290" rx="80" ry="42" fill="#7a4a4a" opacity=".7"/>
+        <g transform="translate(130 260)"><rect x="-12" y="-6" width="24" height="16" fill="#c89050" stroke="#3d2410" stroke-width="2"/>
+          <path d="M -12 -6 Q 0 -18 12 -6" fill="#d8a060" stroke="#3d2410" stroke-width="2"/><circle cx="0" cy="0" r="3" fill="#ffe89a"/></g>
+        <g transform="translate(230 310)"><rect x="-14" y="-8" width="28" height="18" fill="#c89050" stroke="#3d2410" stroke-width="2"/>
+          <path d="M -14 -8 Q 0 -20 14 -8" fill="#d8a060" stroke="#3d2410" stroke-width="2"/><circle cx="0" cy="2" r="3" fill="#ffe89a"/></g>
+        <g fill="#ffd166" opacity=".85">
+          <polygon points="180,240 182,246 188,246 183,250 185,256 180,252 175,256 177,250 172,246 178,246"/>
+          <polygon points="280,260 282,266 288,266 283,270 285,276 280,272 275,276 277,270 272,266 278,266"/></g>` },
+  ];
+  const c = configs[idx];
+  return `<svg viewBox="0 0 400 500" class="island-svg" preserveAspectRatio="xMidYMid meet" data-island="${idx}">
+    <defs>
+      <linearGradient id="sky_${idx}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c.sky1}"/><stop offset="100%" stop-color="${c.sky2}"/></linearGradient>
+      <linearGradient id="sea_${idx}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c.sea1}"/><stop offset="100%" stop-color="${c.sea2}"/></linearGradient>
+      <radialGradient id="land_${idx}" cx="45%" cy="35%" r="70%"><stop offset="0%" stop-color="${c.grass}"/><stop offset="100%" stop-color="${c.land}"/></radialGradient>
+    </defs>
+    <rect width="400" height="500" fill="url(#sky_${idx})"/>
+    <g opacity=".65" fill="#fff"><ellipse cx="80" cy="60" rx="42" ry="14"/><ellipse cx="100" cy="54" rx="30" ry="12"/><ellipse cx="320" cy="90" rx="46" ry="15"/></g>
+    <rect y="390" width="400" height="110" fill="url(#sea_${idx})"/>
+    <path d="M0 395 Q 50 390 100 395 T 200 395 T 300 395 T 400 395" stroke="${c.sea1}" stroke-width="2" fill="none" opacity=".5"/>
+    <path d="M0 425 Q 50 420 100 425 T 200 425 T 300 425 T 400 425" stroke="${c.sea1}" stroke-width="2" fill="none" opacity=".4"/>
+    <path d="M55 400 Q 35 350 65 310 Q 85 270 125 250 Q 170 225 220 228 Q 280 232 320 275 Q 355 315 345 360 Q 335 390 320 400 Z" fill="url(#land_${idx})"/>
+    ${c.deco}
+    <g id="levelNodes_${idx}"></g>
+  </svg>`;
+}
+
+function renderIsland() {
+  const isl = save.currentIsland;
+  document.getElementById('islandTitle').textContent = ISLANDS[isl].name;
+  const container = document.getElementById('mapContainer');
+  container.innerHTML = islandSvgTemplate(isl);
+  const nodesContainer = document.getElementById('levelNodes_' + isl);
+  if (!nodesContainer) return;
+
+  let pathD = 'M ' + NODE_POSITIONS[0].join(' ');
+  for (let i = 1; i < 10; i++) pathD += ' L ' + NODE_POSITIONS[i].join(' ');
+  const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  pathEl.setAttribute('d', pathD);
+  pathEl.setAttribute('stroke', '#7a5a3a');
+  pathEl.setAttribute('stroke-width', '3');
+  pathEl.setAttribute('stroke-dasharray', '6 6');
+  pathEl.setAttribute('fill', 'none');
+  pathEl.setAttribute('opacity', '0.55');
+  pathEl.setAttribute('stroke-linecap', 'round');
+  pathEl.setAttribute('stroke-linejoin', 'round');
+  nodesContainer.appendChild(pathEl);
+
+  const base = isl * 10;
+  for (let i = 0; i < 10; i++) {
+    const globalIdx = base + i;
+    const lvl = save.levels[globalIdx];
+    const [x, y] = NODE_POSITIONS[i];
+    const unlocked = isLevelUnlocked(globalIdx);
+    const isCurrent = !lvl.completed && unlocked;
+
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('transform', `translate(${x},${y})`);
+    let cls = 'node';
+    if (lvl.completed) cls += ' completed';
+    if (isCurrent) cls += ' current';
+    if (!unlocked) cls += ' locked';
+    g.setAttribute('class', cls);
+
+    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    circle.setAttribute('r', '17');
+    circle.setAttribute('fill', lvl.completed ? '#ffd166' : (unlocked ? '#3b82f6' : '#6b6b7a'));
+    circle.setAttribute('stroke', '#1a1a2e');
+    circle.setAttribute('stroke-width', '2.5');
+    g.appendChild(circle);
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dy', '6');
+    text.setAttribute('font-size', lvl.completed ? '16' : '15');
+    text.setAttribute('font-weight', '900');
+    text.setAttribute('fill', lvl.completed ? '#3a2500' : '#fff');
+    text.textContent = lvl.completed ? '✓' : (i + 1);
+    g.appendChild(text);
+
+    if (lvl.completed && lvl.stars > 0) {
+      const starsText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      starsText.setAttribute('text-anchor', 'middle');
+      starsText.setAttribute('y', '32');
+      starsText.setAttribute('font-size', '10');
+      starsText.setAttribute('fill', '#ffd166');
+      starsText.textContent = '★'.repeat(lvl.stars) + '☆'.repeat(3 - lvl.stars);
+      g.appendChild(starsText);
+    }
+    if (unlocked) g.addEventListener('click', () => startLevel(globalIdx));
+    nodesContainer.appendChild(g);
+  }
+
+  document.getElementById('mapCoins').textContent = fmt(save.coins);
+  document.getElementById('mapDiamonds').textContent = fmt(save.diamonds);
+
+  const islDef = ISLANDS[save.currentIsland];
+  document.getElementById('shipProgress').textContent = countBought(save.currentIsland) + '/' + islDef.materials.length;
+
+  document.getElementById('dailyBadge').style.display = (save.lastDaily !== today()) ? 'block' : 'none';
+  const hasNew = ACHIEVEMENTS.some(a => !save.achievements[a.id] && a.check(save));
+  document.getElementById('achBadge').style.display = hasNew ? 'block' : 'none';
+}
+
+/* ============================================================
+   ДВИЖОК ИГРЫ
+============================================================ */
+const boardEl = $('#board');
+const cellsEl = $('#cells');
+let board = [];
+const state = {
+  level: 0, score: 0, moves: 0, initialMoves: 0,
+  busy: false, selected: null, hammerMode: false,
+  hammerLeft: 1, shuffleLeft: 1, collected: {}, goals: [],
+  active: false, iceBroke: 0, chainBroke: 0,
+};
+
+function buildCells() {
+  cellsEl.innerHTML = '';
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const d = document.createElement('div');
+    if ((r + c) % 2 === 1) d.className = 'alt';
+    cellsEl.appendChild(d);
+  }
+}
+function makeGem(r, c, type, powerup, obstacle) {
+  powerup = powerup || null; obstacle = obstacle || null;
+  const el = document.createElement('div');
+  el.className = 'gem';
+  const inner = document.createElement('div');
+  inner.className = 'gem-inner';
+  inner.innerHTML = gemSVG(type, powerup, obstacle);
+  el.appendChild(inner);
+  el.style.transform = `translate(${c * 100}%, ${r * 100}%)`;
+  boardEl.appendChild(el);
+  const gem = { type, powerup, obstacle, el, inner, row: r, col: c };
+  el._gem = gem;
+  board[r][c] = gem;
+  return gem;
+}
+function setPos(gem, r, c) { gem.row = r; gem.col = c; gem.el.style.transform = `translate(${c * 100}%, ${r * 100}%)`; }
+function wouldMatch(r, c, type) {
+  const a = board[r][c-1], b = board[r][c-2];
+  if (c >= 2 && a && b && a.type === type && b.type === type) return true;
+  const d = board[r-1] && board[r-1][c];
+  const e = board[r-2] && board[r-2][c];
+  if (r >= 2 && d && e && d.type === type && e.type === type) return true;
+  return false;
+}
+function newBoard() {
+  boardEl.querySelectorAll('.gem').forEach(e => e.remove());
+  board = Array.from({length: ROWS}, () => Array(COLS).fill(null));
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    let type, guard = 0;
+    do { type = rnd(TYPES); guard++; } while (guard < 60 && wouldMatch(r, c, type));
+    makeGem(r, c, type);
+  }
+  let guard = 0;
+  while (!hasPossibleMove() && guard < 30) { doShuffle(); guard++; }
+}
+function pickSafeType(r, c) {
+  const forbidden = new Set();
+  if (inB(r, c-1) && board[r][c-1]) forbidden.add(board[r][c-1].type);
+  if (inB(r, c+1) && board[r][c+1]) forbidden.add(board[r][c+1].type);
+  if (inB(r-1, c) && board[r-1][c]) forbidden.add(board[r-1][c].type);
+  if (inB(r+1, c) && board[r+1][c]) forbidden.add(board[r+1][c].type);
+  const available = [];
+  for (let t = 0; t < TYPES; t++) if (!forbidden.has(t)) available.push(t);
+  return available.length ? available[rnd(available.length)] : rnd(TYPES);
+}
+function placeObstacles(iceCount, chainCount) {
+  const cells = [];
+  for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) cells.push([r, c]);
+  shuffleArr(cells);
+  let idx = 0;
+  for (let i = 0; i < iceCount && idx < cells.length; i++, idx++) {
+    const [r, c] = cells[idx]; const g = board[r][c];
+    if (g && !g.obstacle && !g.powerup) { g.obstacle = 'ice'; g.inner.innerHTML = gemSVG(g.type, g.powerup, 'ice'); }
+  }
+  for (let i = 0; i < chainCount && idx < cells.length; i++, idx++) {
+    const [r, c] = cells[idx]; const g = board[r][c];
+    if (g && !g.obstacle && !g.powerup) { g.obstacle = 'chain'; g.inner.innerHTML = gemSVG(g.type, g.powerup, 'chain'); }
+  }
+}
+
+function findMatches() {
+  const matches = [];
+  for (let r = 0; r < ROWS; r++) {
+    let c = 0;
+    while (c < COLS) {
+      const g = board[r][c];
+      if (!g) { c++; continue; }
+      let end = c + 1;
+      while (end < COLS && board[r][end] && board[r][end].type === g.type) end++;
+      if (end - c >= 3) { const cells = []; for (let k = c; k < end; k++) cells.push([r, k]); matches.push({ cells, dir: 'h' }); }
+      c = end;
+    }
+  }
+  for (let c = 0; c < COLS; c++) {
+    let r = 0;
+    while (r < ROWS) {
+      const g = board[r][c];
+      if (!g) { r++; continue; }
+      let end = r + 1;
+      while (end < ROWS && board[end][c] && board[end][c].type === g.type) end++;
+      if (end - r >= 3) { const cells = []; for (let k = r; k < end; k++) cells.push([k, c]); matches.push({ cells, dir: 'v' }); }
+      r = end;
+    }
+  }
+  return matches;
+}
+function expandPowerups(toClear) {
+  const queue = [...toClear]; const processed = new Set();
+  while (queue.length) {
+    const key = queue.pop();
+    if (processed.has(key)) continue;
+    processed.add(key);
+    const [r, c] = key.split(',').map(Number);
+    const g = board[r][c];
+    if (!g || !g.powerup) continue;
+    const add = [];
+    if (g.powerup === 'lineH') { for (let cc = 0; cc < COLS; cc++) add.push([r, cc]); }
+    else if (g.powerup === 'lineV') { for (let rr = 0; rr < ROWS; rr++) add.push([rr, c]); }
+    else if (g.powerup === 'bomb') { for (let rr = r-1; rr <= r+1; rr++) for (let cc = c-1; cc <= c+1; cc++) if (inB(rr, cc)) add.push([rr, cc]); }
+    else if (g.powerup === 'rainbow') {
+      const t = rnd(TYPES);
+      for (let rr = 0; rr < ROWS; rr++) for (let cc = 0; cc < COLS; cc++)
+        if (board[rr][cc] && board[rr][cc].type === t) add.push([rr, cc]);
+    }
+    for (const [rr, cc] of add) { const k = rr + ',' + cc; if (!toClear.has(k)) { toClear.add(k); queue.push(k); } }
+  }
+}
+function collectClears(matches) {
+  const toClear = new Set();
+  const toCreate = [];
+  for (const m of matches) {
+    for (const [r, c] of m.cells) toClear.add(r + ',' + c);
+    if (m.cells.length >= 5) {
+      const cand = m.cells.filter(([r,c]) => board[r][c] && !board[r][c].obstacle);
+      if (cand.length) { const [r, c] = cand[Math.floor(cand.length/2)]; toCreate.push({ r, c, powerup: 'rainbow' }); }
+    } else if (m.cells.length === 4) {
+      const cand = m.cells.filter(([r,c]) => board[r][c] && !board[r][c].obstacle);
+      if (cand.length) { const [r, c] = cand[Math.floor(cand.length/2)]; toCreate.push({ r, c, powerup: m.dir === 'h' ? 'lineV' : 'lineH' }); }
+    }
+  }
+  expandPowerups(toClear);
+  return { toClear, toCreate };
+}
+function breakObstacle(gem) {
+  const kind = gem.obstacle;
+  gem.obstacle = null;
+  gem.type = pickSafeType(gem.row, gem.col);
+  gem.inner.innerHTML = gemSVG(gem.type, gem.powerup, null);
+  gem.inner.classList.add('shatter');
+  setTimeout(() => gem.inner.classList.remove('shatter'), 400);
+  if (kind === 'ice') {
+    state.iceBroke++;
+    save.stats.iceBroken = (save.stats.iceBroken || 0) + 1;
+    Sound.iceBreak();
+    floatText('❄ +1', gem.row, gem.col);
+  } else if (kind === 'chain') {
+    state.chainBroke++;
+    save.stats.chainBroken = (save.stats.chainBroken || 0) + 1;
+    Sound.chainBreak();
+    floatText('⛓ +1', gem.row, gem.col);
+  }
+  updateHUD();
+}
+async function clearCells(toClear, toCreate, combo) {
+  const keep = new Set(toCreate.map(p => p.r + ',' + p.c));
+  let count = 0; let hadPowerup = false;
+  const obstacleGems = [];
+  for (const key of toClear) {
+    if (keep.has(key)) continue;
+    const [r, c] = key.split(',').map(Number);
+    const g = board[r][c];
+    if (!g) continue;
+    if (g.obstacle) { obstacleGems.push(g); continue; }
+    count++;
+    if (g.powerup) hadPowerup = true;
+    state.collected[g.type] = (state.collected[g.type] || 0) + 1;
+    g.inner.classList.add('pop');
+    const el = g.el;
+    setTimeout(() => el.remove(), 320);
+    board[r][c] = null;
+  }
+  for (const g of obstacleGems) breakObstacle(g);
+  for (const p of toCreate) {
+    const g = board[p.r][p.c];
+    if (g && !g.powerup) {
+      g.powerup = p.powerup;
+      g.inner.innerHTML = gemSVG(g.type, p.powerup, g.obstacle);
+      g.inner.classList.add('born');
+      setTimeout(() => g.inner.classList.remove('born'), 320);
+    }
+  }
+  if (hadPowerup) { boardEl.classList.add('shake'); setTimeout(() => boardEl.classList.remove('shake'), 300); }
+  state.score += count * 10 * combo;
+  updateHUD();
+  await delay(180);
+}
+async function applyGravity() {
+  const newGems = [];
+  for (let c = 0; c < COLS; c++) {
+    let write = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--) {
+      if (board[r][c]) {
+        if (r !== write) { board[write][c] = board[r][c]; board[r][c] = null; setPos(board[write][c], write, c); }
+        write--;
+      }
+    }
+    const emptyCount = write + 1;
+    for (let r = write; r >= 0; r--) {
+      const g = makeGem(r, c, rnd(TYPES));
+      g.el.style.transition = 'none';
+      g.el.style.transform = `translate(${c*100}%, ${(r-emptyCount)*100}%)`;
+      newGems.push(g);
+    }
+  }
+  if (newGems.length) { void boardEl.offsetHeight; for (const g of newGems) { g.el.style.transition = ''; setPos(g, g.row, g.col); } }
+  await delay(270);
+}
+async function resolveBoard(pending) {
+  let combo = 0;
+  let initial = pending || null;
+  while (true) {
+    let toClear, toCreate = [];
+    if (initial) { toClear = initial; initial = null; expandPowerups(toClear); }
+    else {
+      const matches = findMatches();
+      if (!matches.length) break;
+      const res = collectClears(matches);
+      toClear = res.toClear; toCreate = res.toCreate;
+    }
+    if (!toClear.size) break;
+    combo++;
+    Sound.match(combo);
+    if (combo > save.stats.maxCombo) { save.stats.maxCombo = combo; persist(); }
+    if (combo >= 2) floatText(`КОМБО ×${combo}`, 3.5, 3.5);
+    await clearCells(toClear, toCreate, combo);
+    await applyGravity();
+  }
+  return combo;
+}
+function floatText(text, r, c) {
+  const el = document.createElement('div');
+  el.className = 'float-text';
+  el.textContent = text;
+  el.style.left = ((c + 0.5) / COLS * 100) + '%';
+  el.style.top = ((r + 0.5) / ROWS * 100) + '%';
+  boardEl.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+function swapData(r1, c1, r2, c2) { const t = board[r1][c1]; board[r1][c1] = board[r2][c2]; board[r2][c2] = t; }
+function swapInBoard(a, b) {
+  const ar = a.row, ac = a.col, br = b.row, bc = b.col;
+  board[ar][ac] = b; board[br][bc] = a;
+  setPos(a, br, bc); setPos(b, ar, ac);
+}
+function isAdjacent(a, b) { return Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1; }
+async function trySwap(a, b) {
+  if (state.busy || !a || !b) return;
+  if (a.obstacle || b.obstacle) {
+    boardEl.classList.add('shake');
+    setTimeout(() => boardEl.classList.remove('shake'), 300);
+    floatText('🔒', (a.row + b.row) / 2, (a.col + b.col) / 2);
+    return;
+  }
+  state.busy = true;
+  clearSelection();
+  Sound.swap();
+  swapInBoard(a, b);
+  await delay(235);
+  let forced = null;
+  if (a.powerup === 'rainbow' || b.powerup === 'rainbow') {
+    forced = new Set();
+    if (a.powerup === 'rainbow' && b.powerup === 'rainbow') {
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (board[r][c]) forced.add(r + ',' + c);
+    } else {
+      const rb = a.powerup === 'rainbow' ? a : b;
+      const other = a.powerup === 'rainbow' ? b : a;
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const g = board[r][c];
+        if (g && (g === rb || g.type === other.type)) forced.add(r + ',' + c);
+      }
+    }
+    boardEl.classList.add('shake');
+    setTimeout(() => boardEl.classList.remove('shake'), 300);
+  }
+  const matches = findMatches();
+  if (forced || matches.length) {
+    state.moves--;
+    updateHUD();
+    await resolveBoard(forced);
+    state.busy = false;
+    await checkLevelEnd();
+  } else {
+    swapInBoard(a, b);
+    await delay(235);
+    state.busy = false;
+  }
+}
+function onGemClick(gem) {
+  if (state.busy) return;
+  if (state.hammerMode) { useHammer(gem); return; }
+  if (!state.selected) { state.selected = gem; gem.inner.classList.add('sel'); return; }
+  if (state.selected === gem) { clearSelection(); return; }
+  if (isAdjacent(state.selected, gem)) {
+    const a = state.selected; clearSelection(); trySwap(a, gem);
+  } else { clearSelection(); state.selected = gem; gem.inner.classList.add('sel'); }
+}
+function clearSelection() {
+  if (state.selected && state.selected.inner) state.selected.inner.classList.remove('sel');
+  state.selected = null;
+}
+async function useHammer(gem) {
+  if (state.hammerLeft <= 0 || state.busy) return;
+  state.hammerLeft--; state.hammerMode = false;
+  $('#btnHammer').classList.remove('active');
+  state.busy = true;
+  await resolveBoard(new Set([gem.row + ',' + gem.col]));
+  updateHUD();
+  state.busy = false;
+  await checkLevelEnd();
+}
+function doShuffle() {
+  const list = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (board[r][c]) list.push(board[r][c]);
+  const types = list.map(g => g.type);
+  shuffleArr(types);
+  list.forEach((g, i) => {
+    if (g.type !== types[i]) {
+      g.type = types[i];
+      g.inner.innerHTML = gemSVG(g.type, g.powerup, g.obstacle);
+      g.inner.classList.add('born');
+      setTimeout(() => g.inner.classList.remove('born'), 320);
+    }
+  });
+}
+async function shuffleBoard() {
+  state.busy = true;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    doShuffle();
+    await delay(200);
+    await resolveBoard(null);
+    if (hasPossibleMove()) break;
+  }
+  state.busy = false;
+}
+async function useShuffle() {
+  if (state.shuffleLeft <= 0 || state.busy) return;
+  state.shuffleLeft--; updateHUD();
+  await shuffleBoard();
+  await checkLevelEnd();
+}
+function hasPossibleMove() {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const g = board[r][c]; if (g && g.powerup === 'rainbow') return true; }
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const a = board[r][c];
+    if (!a || a.obstacle) continue;
+    if (c + 1 < COLS) { const b = board[r][c+1]; if (b && !b.obstacle) { swapData(r,c,r,c+1); const ok = findMatches().length > 0; swapData(r,c,r,c+1); if (ok) return true; } }
+    if (r + 1 < ROWS) { const b = board[r+1][c]; if (b && !b.obstacle) { swapData(r,c,r+1,c); const ok = findMatches().length > 0; swapData(r,c,r+1,c); if (ok) return true; } }
+  }
+  return false;
+}
+
+function updateHUD() {
+  $('#lvlNum').textContent = (state.level % 10) + 1;
+  const mv = Math.max(0, state.moves);
+  const mvEl = $('#movesLeft');
+  mvEl.textContent = mv;
+  mvEl.classList.toggle('warn', mv <= 5);
+  $('#score').textContent = fmt(state.score);
+
+  $('#goals').innerHTML = state.goals.map(g => {
+    if (g.kind === 'score') { const p = Math.min(state.score, g.need); const done = state.score >= g.need;
+      return `<div class="goal ${done?'done':''}"><span class="g-icon">★</span><span>${fmt(p)} / ${fmt(g.need)}</span></div>`; }
+    if (g.kind === 'ice') { const p = Math.min(state.iceBroke, g.need); const done = p >= g.need;
+      return `<div class="goal ${done?'done':''}"><span class="g-icon" style="color:#8ee0ff">❄</span><span>${p} / ${g.need}</span></div>`; }
+    if (g.kind === 'chain') { const p = Math.min(state.chainBroke, g.need); const done = p >= g.need;
+      return `<div class="goal ${done?'done':''}"><span class="g-icon" style="color:#c5c5c5">⛓</span><span>${p} / ${g.need}</span></div>`; }
+    const p = Math.min(state.collected[g.type] || 0, g.need); const done = p >= g.need;
+    return `<div class="goal ${done?'done':''}"><span class="g-icon">${gemSVG(g.type, null, null)}</span><span>${p} / ${g.need}</span></div>`;
+  }).join('');
+
+  const hb = $('#btnHammer'), sb = $('#btnShuffle');
+  $('#hammerCount').textContent = state.hammerLeft;
+  $('#shuffleCount').textContent = state.shuffleLeft;
+  hb.disabled = state.hammerLeft <= 0;
+  sb.disabled = state.shuffleLeft <= 0;
+  hb.classList.toggle('active', state.hammerMode);
+}
+
+function goalsMet() {
+  return state.goals.every(g => {
+    if (g.kind === 'score') return state.score >= g.need;
+    if (g.kind === 'ice')   return state.iceBroke >= g.need;
+    if (g.kind === 'chain') return state.chainBroke >= g.need;
+    return (state.collected[g.type] || 0) >= g.need;
+  });
+}
+async function checkLevelEnd() {
+  if (!state.active) return;
+  if (goalsMet()) {
+    state.active = false;
+    await delay(400);
+    const isFirstWin = state.level === 0 && !save.levels[0].completed;
+    const ratio = state.moves / Math.max(1, state.initialMoves);
+    let stars = 1;
+    if (ratio >= 0.30) stars = 3;
+    else if (ratio >= 0.12) stars = 2;
+    const localIdx = state.level % 10;
+    const coins = 50 + stars * 25 + localIdx * 5;
+    save.coins += coins;
+    let gotDiamond = false;
+    if (stars === 3 && !save.levels[state.level].completed) { save.diamonds += 2; gotDiamond = true; }
+    const lvl = save.levels[state.level];
+    lvl.completed = true;
+    if (stars > lvl.stars) lvl.stars = stars;
+
+    let firstWinBonus = 0;
+    if (isFirstWin && !save.bonusesGiven.firstWin) {
+      firstWinBonus = 150; save.coins += firstWinBonus; save.diamonds += 3;
+      save.bonusesGiven.firstWin = true;
+    }
+    persist(); renderIsland();
+    Sound.levelComplete(); confetti();
+    if (isFirstWin) Sound.fanfare();
+    showLevelCompletePanel(stars, coins, gotDiamond, isFirstWin, firstWinBonus);
+    return;
+  }
+  if (state.moves <= 0) {
+    state.active = false;
+    await delay(400);
+    Sound.levelFail();
+    showLevelFailedPanel();
+    return;
+  }
+  if (!hasPossibleMove()) {
+    floatText('НЕТ ХОДОВ — МЕШАЕМ', 3.5, 3.5);
+    await delay(500);
+    await shuffleBoard();
+  }
+}
+
+const overlay = $('#overlay');
+const panel = $('#panel');
+function showOverlay(html) { panel.innerHTML = html; overlay.classList.remove('hidden'); }
+function hideOverlay() { overlay.classList.add('hidden'); }
+
+function showLevelCompletePanel(stars, coins, gotDiamond, isFirstWin, firstWinBonus) {
+  const starHtml = [0,1,2].map(i => `<span class="${i<stars?'on':''}">★</span>`).join('');
+  showOverlay(`
+    <h2>${isFirstWin ? '🎉 Первая победа!' : 'Уровень пройден!'}</h2>
+    <div class="stars">${starHtml}</div>
+    <div class="reward-badge">+${coins} 🪙</div>
+    ${gotDiamond ? '<p style="color:#8ee0ff;font-weight:800;font-size:14px">+2 💎 за 3 звезды!</p>' : ''}
+    ${firstWinBonus ? `<p style="color:#ffd166;font-weight:800;font-size:15px;margin-top:10px">🎁 Бонус первой победы: +${firstWinBonus} 🪙 +3 💎</p>` : ''}
+    <p style="margin-top:12px">Всего: <b style="color:#ffd166">${fmt(save.coins)} 🪙</b> · <b style="color:#8ee0ff">${fmt(save.diamonds)} 💎</b></p>
+    <button class="main-btn gold" id="btnAfterLevel">К карте острова</button>
+  `);
+  document.getElementById('btnAfterLevel').onclick = () => { hideOverlay(); showScreen('screen-map'); renderIsland(); };
+}
+function showLevelFailedPanel() {
+  showOverlay(`
+    <h2 style="background:linear-gradient(90deg,#ff8a8a,#ff5e7e)">Ходы закончились</h2>
+    <p>Не хватило совсем чуть-чуть. Попробуй ещё раз!</p>
+    <button class="main-btn" id="btnRetry">Повторить уровень</button>
+    <button class="main-btn ghost" id="btnGiveUp">К карте</button>
+  `);
+  document.getElementById('btnRetry').onclick = () => { hideOverlay(); startLevel(state.level); };
+  document.getElementById('btnGiveUp').onclick = () => { hideOverlay(); showScreen('screen-map'); renderIsland(); };
+}
+
+function startLevel(globalIdx) {
+  const islIdx = Math.floor(globalIdx / 10);
+  const localIdx = globalIdx % 10;
+  const def = ISLANDS[islIdx].levels[localIdx];
+  state.level = globalIdx;
+  state.initialMoves = def.moves + (save.boosts.moves > 0 ? 5 : 0);
+  state.moves = state.initialMoves;
+  state.score = 0;
+  state.collected = {};
+  state.goals = def.goals.map(g => ({...g}));
+  state.hammerLeft = 1 + (save.boosts.hammer || 0);
+  state.shuffleLeft = 1 + (save.boosts.shuffle || 0);
+  state.hammerMode = false;
+  state.selected = null;
+  state.busy = false;
+  state.active = true;
+  state.iceBroke = 0;
+  state.chainBroke = 0;
+
+  $('#btnHammer').classList.remove('active');
+  newBoard();
+  placeObstacles(def.ice || 0, def.chain || 0);
+
+  if (save.boosts.rainbowStart > 0) {
+    const cand = [];
+    for (let r = 2; r < ROWS - 2; r++) for (let c = 2; c < COLS - 2; c++)
+      if (board[r][c] && !board[r][c].obstacle && !board[r][c].powerup) cand.push([r, c]);
+    if (cand.length) { const [r, c] = cand[rnd(cand.length)]; const g = board[r][c]; g.powerup = 'rainbow'; g.inner.innerHTML = gemSVG(g.type, 'rainbow', null); }
+  }
+  if (save.boosts.bombStart > 0) {
+    const cand = [];
+    for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++)
+      if (board[r][c] && !board[r][c].obstacle && !board[r][c].powerup) cand.push([r, c]);
+    shuffleArr(cand);
+    for (let i = 0; i < Math.min(2, cand.length); i++) { const [r, c] = cand[i]; const g = board[r][c]; g.powerup = 'bomb'; g.inner.innerHTML = gemSVG(g.type, 'bomb', null); }
+  }
+  updateHUD();
+  showScreen('screen-game');
+}
+
+/* ============================================================
+   РЕНДЕР КОРАБЛЕЙ — ПОЭТАПНАЯ СБОРКА
+============================================================ */
+function shipSVGForIsland(islIdx, mats) {
+  const get = k => mats[k] || 0;
+  // Прозрачность: 0 — 0.12, куплено — 1.0
+  const op = (k, need) => {
+    const h = get(k);
+    if (h === 0) return 0.12;
+    return Math.min(1, 0.4 + (h / need) * 0.6);
+  };
+  const isDone = (k, need) => get(k) >= need;
+
+  // ===== ОСТРОВ 1: ПЛОТ =====
+  if (islIdx === 0) {
+    return `<svg viewBox="0 0 240 200" class="raft-svg">
+      <ellipse cx="120" cy="175" rx="95" ry="10" fill="#2d8cbf" opacity=".25"/>
+      <!-- Брёвна -->
+      <g opacity="${op('logs', 10)}" class="raft-part">
+        <rect x="20" y="110" width="200" height="14" rx="7" fill="#8B5A2B"/>
+        <rect x="20" y="128" width="200" height="14" rx="7" fill="#7A4A20"/>
+        <rect x="20" y="146" width="200" height="14" rx="7" fill="#6B3E18"/>
+      </g>
+      <!-- Верёвки -->
+      <g opacity="${op('rope', 5)}" class="raft-part">
+        <rect x="70" y="105" width="6" height="62" fill="#C4A35A"/>
+        <rect x="164" y="105" width="6" height="62" fill="#C4A35A"/>
+      </g>
+      <!-- Мачта -->
+      <g opacity="${op('mast', 1)}" class="raft-part">
+        <rect x="117" y="20" width="6" height="92" fill="#5D4037"/>
+      </g>
+      <!-- Ткань -->
+      <g opacity="${op('cloth', 4)}" class="raft-part">
+        <path d="M123 30 L180 75 L123 110 Z" fill="#F5E6D3" stroke="#8B7355" stroke-width="2"/>
+      </g>
+      <!-- Парус -->
+      <g opacity="${op('sail', 1)}" class="raft-part">
+        <path d="M117 55 L75 95 L117 135 Z" fill="#EDD9C3" stroke="#8B7355" stroke-width="2"/>
+      </g>
+      <!-- Флаг -->
+      <g opacity="${op('flag', 1)}" class="raft-part">
+        <path d="M117 22 L142 30 L117 38 Z" fill="#ff4757"/>
+      </g>
+    </svg>`;
+  }
+
+  // ===== ОСТРОВ 2: КОРАБЛЬ =====
+  if (islIdx === 1) {
+    return `<svg viewBox="0 0 280 230" class="raft-svg">
+      <ellipse cx="140" cy="212" rx="120" ry="8" fill="#2d8cbf" opacity=".25"/>
+      <!-- Киль -->
+      <g opacity="${op('keel', 1)}" class="raft-part">
+        <rect x="30" y="195" width="220" height="12" rx="6" fill="#3a2010"/>
+      </g>
+      <!-- Обшивка -->
+      <g opacity="${op('hull', 8)}" class="raft-part">
+        <path d="M 40 150 Q 30 180 50 200 L 230 200 Q 250 180 240 150 Z" fill="#6B3E18"/>
+        <path d="M 40 150 L 240 150" stroke="#8B5A2B" stroke-width="3"/>
+      </g>
+      <!-- Палуба -->
+      <g opacity="${op('deck', 1)}" class="raft-part">
+        <rect x="50" y="142" width="180" height="10" fill="#8B5A2B"/>
+      </g>
+      <!-- Мачты -->
+      <g opacity="${op('masts', 2)}" class="raft-part">
+        <rect x="100" y="20" width="6" height="125" fill="#5D4037"/>
+        <rect x="175" y="45" width="5" height="100" fill="#5D4037"/>
+      </g>
+      <!-- Паруса -->
+      <g opacity="${op('sails', 2)}" class="raft-part">
+        <path d="M 106 30 Q 165 90 106 135 Z" fill="#F5E6D3" stroke="#8B7355" stroke-width="2"/>
+        <path d="M 180 55 Q 230 105 180 145 Z" fill="#EDD9C3" stroke="#8B7355" stroke-width="2"/>
+      </g>
+      <!-- Якорь -->
+      <g opacity="${op('anchor', 1)}" class="raft-part">
+        <circle cx="218" cy="178" r="6" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+        <line x1="218" y1="172" x2="218" y2="188" stroke="#3a3a3a" stroke-width="3"/>
+        <path d="M 208 183 Q 218 193 228 183" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+      </g>
+      <!-- Штурвал -->
+      <g opacity="${op('wheel', 1)}" class="raft-part">
+        <circle cx="60" cy="132" r="10" fill="none" stroke="#8B5A2B" stroke-width="3"/>
+        <line x1="60" y1="122" x2="60" y2="142" stroke="#8B5A2B" stroke-width="2"/>
+        <line x1="50" y1="132" x2="70" y2="132" stroke="#8B5A2B" stroke-width="2"/>
+      </g>
+      <!-- Флаг -->
+      <g opacity="${op('flag', 1)}" class="raft-part">
+        <path d="M 106 20 L 135 30 L 106 40 Z" fill="#ff4757"/>
+      </g>
+    </svg>`;
+  }
+
+  // ===== ОСТРОВ 3: ФРЕГАТ =====
+  if (islIdx === 2) {
+    return `<svg viewBox="0 0 300 240" class="raft-svg">
+      <ellipse cx="150" cy="225" rx="130" ry="8" fill="#2d8cbf" opacity=".25"/>
+      <g opacity="${op('keel', 1)}" class="raft-part">
+        <rect x="30" y="205" width="240" height="12" rx="6" fill="#2a1a10"/>
+      </g>
+      <g opacity="${op('hull', 10)}" class="raft-part">
+        <path d="M 35 150 Q 20 185 50 210 L 250 210 Q 280 185 265 150 Z" fill="#4a2a1a"/>
+        <path d="M 35 150 L 265 150" stroke="#6a3a1a" stroke-width="3"/>
+      </g>
+      <g opacity="${op('decks', 2)}" class="raft-part">
+        <rect x="50" y="140" width="200" height="10" fill="#8B5A2B"/>
+        <rect x="70" y="125" width="160" height="8" fill="#7A4A20"/>
+      </g>
+      <g opacity="${op('masts', 3)}" class="raft-part">
+        <rect x="90" y="20" width="6" height="120" fill="#5D4037"/>
+        <rect x="145" y="15" width="6" height="125" fill="#5D4037"/>
+        <rect x="200" y="25" width="6" height="115" fill="#5D4037"/>
+      </g>
+      <g opacity="${op('sails', 3)}" class="raft-part">
+        <path d="M 96 30 Q 145 85 96 130 Z" fill="#F5E6D3" stroke="#8B7355" stroke-width="2"/>
+        <path d="M 151 25 Q 195 80 151 125 Z" fill="#EDD9C3" stroke="#8B7355" stroke-width="2"/>
+        <path d="M 206 35 Q 240 85 206 125 Z" fill="#F5E6D3" stroke="#8B7355" stroke-width="2"/>
+      </g>
+      <g opacity="${op('anchor', 1)}" class="raft-part">
+        <circle cx="245" cy="185" r="6" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+        <line x1="245" y1="179" x2="245" y2="195" stroke="#3a3a3a" stroke-width="3"/>
+        <path d="M 235 190 Q 245 200 255 190" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+      </g>
+      <g opacity="${op('wheel', 1)}" class="raft-part">
+        <circle cx="65" cy="135" r="10" fill="none" stroke="#8B5A2B" stroke-width="3"/>
+        <line x1="65" y1="125" x2="65" y2="145" stroke="#8B5A2B" stroke-width="2"/>
+        <line x1="55" y1="135" x2="75" y2="135" stroke="#8B5A2B" stroke-width="2"/>
+      </g>
+      <g opacity="${op('cannons', 4)}" class="raft-part">
+        <rect x="60" y="172" width="12" height="6" rx="1" fill="#2a2a2a"/>
+        <rect x="105" y="172" width="12" height="6" rx="1" fill="#2a2a2a"/>
+        <rect x="180" y="172" width="12" height="6" rx="1" fill="#2a2a2a"/>
+        <rect x="225" y="172" width="12" height="6" rx="1" fill="#2a2a2a"/>
+      </g>
+      <g opacity="${op('flag', 1)}" class="raft-part">
+        <path d="M 151 15 L 180 25 L 151 35 Z" fill="#ff4757"/>
+      </g>
+    </svg>`;
+  }
+
+  // ===== ОСТРОВ 4: ФЛАГМАН =====
+  return `<svg viewBox="0 0 320 260" class="raft-svg">
+    <ellipse cx="160" cy="245" rx="140" ry="8" fill="#2d8cbf" opacity=".25"/>
+    <g opacity="${op('keel', 1)}" class="raft-part">
+      <rect x="25" y="225" width="270" height="12" rx="6" fill="#2a1a10"/>
+    </g>
+    <g opacity="${op('hull', 15)}" class="raft-part">
+      <path d="M 30 160 Q 15 200 45 230 L 275 230 Q 305 200 290 160 Z" fill="#3a1a5a"/>
+      <path d="M 30 160 L 290 160" stroke="#6a3a8a" stroke-width="3"/>
+    </g>
+    <g opacity="${op('decks', 3)}" class="raft-part">
+      <rect x="45" y="150" width="230" height="10" fill="#8B5A2B"/>
+      <rect x="65" y="135" width="190" height="8" fill="#7A4A20"/>
+      <rect x="85" y="120" width="150" height="8" fill="#6B3E18"/>
+    </g>
+    <g opacity="${op('masts', 4)}" class="raft-part">
+      <rect x="75" y="15" width="6" height="145" fill="#5D4037"/>
+      <rect x="130" y="10" width="6" height="150" fill="#5D4037"/>
+      <rect x="185" y="15" width="6" height="145" fill="#5D4037"/>
+      <rect x="240" y="25" width="5" height="135" fill="#5D4037"/>
+    </g>
+    <g opacity="${op('sails', 4)}" class="raft-part">
+      <path d="M 81 25 Q 130 85 81 140 Z" fill="#F5E6D3" stroke="#8B7355" stroke-width="2"/>
+      <path d="M 136 20 Q 180 85 136 145 Z" fill="#EDD9C3" stroke="#8B7355" stroke-width="2"/>
+      <path d="M 191 25 Q 235 85 191 140 Z" fill="#F5E6D3" stroke="#8B7355" stroke-width="2"/>
+      <path d="M 245 35 Q 275 90 245 140 Z" fill="#EDD9C3" stroke="#8B7355" stroke-width="2"/>
+    </g>
+    <g opacity="${op('anchors', 2)}" class="raft-part">
+      <circle cx="40" cy="195" r="6" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+      <line x1="40" y1="189" x2="40" y2="205" stroke="#3a3a3a" stroke-width="3"/>
+      <path d="M 30 200 Q 40 210 50 200" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+      <circle cx="280" cy="195" r="6" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+      <line x1="280" y1="189" x2="280" y2="205" stroke="#3a3a3a" stroke-width="3"/>
+      <path d="M 270 200 Q 280 210 290 200" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+    </g>
+    <g opacity="${op('wheel', 1)}" class="raft-part">
+      <circle cx="60" cy="145" r="10" fill="none" stroke="#8B5A2B" stroke-width="3"/>
+      <line x1="60" y1="135" x2="60" y2="155" stroke="#8B5A2B" stroke-width="2"/>
+      <line x1="50" y1="145" x2="70" y2="145" stroke="#8B5A2B" stroke-width="2"/>
+    </g>
+    <g opacity="${op('cannons', 6)}" class="raft-part">
+      <rect x="55" y="182" width="12" height="6" rx="1" fill="#2a2a2a"/>
+      <rect x="95" y="182" width="12" height="6" rx="1" fill="#2a2a2a"/>
+      <rect x="140" y="182" width="12" height="6" rx="1" fill="#2a2a2a"/>
+      <rect x="180" y="182" width="12" height="6" rx="1" fill="#2a2a2a"/>
+      <rect x="220" y="182" width="12" height="6" rx="1" fill="#2a2a2a"/>
+      <rect x="260" y="182" width="12" height="6" rx="1" fill="#2a2a2a"/>
+    </g>
+    <g opacity="${op('cabin', 1)}" class="raft-part">
+      <rect x="120" y="100" width="55" height="30" fill="#6a3a1a" stroke="#3d2410" stroke-width="2"/>
+      <rect x="130" y="108" width="10" height="10" fill="#ffd166"/>
+      <rect x="150" y="108" width="10" height="10" fill="#ffd166"/>
+    </g>
+    <g opacity="${op('flag', 1)}" class="raft-part">
+      <path d="M 136 10 L 170 22 L 136 34 Z" fill="#ff4757"/>
+    </g>
+  </svg>`;
+}
+
+/* ============================================================
+   ВЕРФЬ
+============================================================ */
+function renderShipyard() {
+  const isl = save.currentIsland;
+  const islDef = ISLANDS[isl];
+  const mats = save.materials[isl] || (save.materials[isl] = {});
+
+  document.getElementById('shipCoins').textContent = fmt(save.coins);
+  document.getElementById('shipDiamonds').textContent = fmt(save.diamonds);
+  document.getElementById('shipName').textContent = islDef.shipName;
+
+  document.getElementById('raftView').innerHTML = shipSVGForIsland(isl, mats);
+
+  // Прогресс-бар этапов
+  const bought = countBought(isl);
+  const total = islDef.materials.length;
+  const unlocked = islDef.materials.filter(m => isMaterialUnlocked(isl, m.unlock)).length;
+  const pct = Math.round((bought / total) * 100);
+  document.getElementById('stageBar').innerHTML = `
+    Собрано <b>${bought}/${total}</b> деталей · Открыто <b>${unlocked}/${total}</b>
+    <div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div>
+  `;
+
+  // Список деталей
+  document.getElementById('materialsList').innerHTML = islDef.materials.map(m => {
+    const have = mats[m.key] || 0;
+    const maxed = have >= m.need;
+    const unlocked = isMaterialUnlocked(isl, m.unlock);
+
+    if (!unlocked) {
+      return `<div class="material-row locked">
+        <div class="mat-icon">${m.icon}</div>
+        <div class="mat-info">
+          <div class="mat-name">${m.name} 🔒</div>
+          <div class="mat-progress" style="color:#8ee0ff">Откроется после уровня ${m.unlock}</div>
+        </div>
+        <button class="buy-mat" disabled>🔒 Ур.${m.unlock}</button>
+      </div>`;
+    }
+
+    return `<div class="material-row ${maxed ? 'done' : ''}">
+      <div class="mat-icon">${m.icon}</div>
+      <div class="mat-info">
+        <div class="mat-name">${m.name}</div>
+        <div class="mat-progress"><span>${have}</span> / <span>${m.need}</span></div>
+      </div>
+      <button class="buy-mat" data-key="${m.key}" data-cost="${m.cost}" ${maxed ? 'disabled' : ''}>
+        ${maxed ? '✓' : '🪙 ' + m.cost}
+      </button>
+    </div>`;
+  }).join('');
+
+  // Кнопки покупки
+  document.querySelectorAll('.buy-mat[data-key]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.key;
+      const cost = parseInt(btn.dataset.cost);
+      const m = islDef.materials.find(x => x.key === key);
+      if (!m) return;
+      if (!isMaterialUnlocked(isl, m.unlock)) return;
+      if ((mats[key] || 0) >= m.need) return;
+      if (save.coins < cost) return;
+      save.coins -= cost;
+      mats[key] = (mats[key] || 0) + 1;
+      Sound.buy();
+      persist();
+      renderShipyard();
+    });
+  });
+
+  // Кнопка запуска
+  const allUnlocked = islDef.materials.every(m => isMaterialUnlocked(isl, m.unlock));
+  const allBought = islDef.materials.every(m => (mats[m.key] || 0) >= m.need);
+  const ready = allUnlocked && allBought;
+  const btn = document.getElementById('btnLaunch');
+  btn.disabled = !ready;
+  if (ready) {
+    btn.textContent = isl === 0 ? '🛶 Спустить плот!' : (isl === 1 ? '⛵ Спустить корабль!' : (isl === 2 ? '🚢 Спустить фрегат!' : '👑 Спустить флагман!'));
+  } else if (!allUnlocked) {
+    const rem = islDef.materials.filter(m => !isMaterialUnlocked(isl, m.unlock)).length;
+    btn.textContent = `Нужно пройти ещё ${rem} уровн${rem === 1 ? 'ь' : (rem < 5 ? 'я' : 'ей')}`;
+  } else {
+    btn.textContent = 'Купите оставшиеся детали';
+  }
+}
+
+document.getElementById('btnLaunch').addEventListener('click', () => {
+  const isl = save.currentIsland;
+  const mats = save.materials[isl] || {};
+  const islDef = ISLANDS[isl];
+  const allUnlocked = islDef.materials.every(m => isMaterialUnlocked(isl, m.unlock));
+  const allBought = islDef.materials.every(m => (mats[m.key] || 0) >= m.need);
+  if (!allUnlocked || !allBought) return;
+  if (save.currentIsland + 1 >= ISLANDS.length) {
+    showOverlay(`<h2>🏆 Победа!</h2><p>Ты прошёл все острова и построил флагман! Скоро появятся новые приключения.</p><button class="main-btn ghost" onclick="document.getElementById('overlay').classList.add('hidden')">Закрыть</button>`);
+    return;
+  }
+  save.shipLaunched[isl] = true;
+  persist();
+  playSailing();
+});
+
+/* ============================================================
+   ОТПЛЫТИЕ + СОКРОВИЩЕ
+============================================================ */
+function playSailing() {
+  showScreen('screen-sail');
+  const ship = document.getElementById('sailShip');
+  const farIsland = document.getElementById('farIsland');
+  const text = document.getElementById('sailText');
+  const destIdx = save.currentIsland + 1;
+  const destName = ISLANDS[destIdx].name;
+
+  ship.style.transition = 'none';
+  ship.setAttribute('transform', 'translate(-120,280)');
+  farIsland.style.transition = 'none';
+  farIsland.style.opacity = '0';
+  text.textContent = 'Отплываем...';
+  text.style.opacity = '1';
+
+  void ship.getBoundingClientRect();
+  ship.style.transition = 'transform 4s cubic-bezier(.35,0,.55,1)';
+  ship.setAttribute('transform', 'translate(280,280)');
+
+  setTimeout(() => {
+    farIsland.style.transition = 'opacity 1.2s ease';
+    farIsland.style.opacity = '1';
+    text.textContent = 'Прибываем на ' + destName + '!';
+  }, 2800);
+  setTimeout(() => { text.style.opacity = '0'; }, 4400);
+
+  setTimeout(() => {
+    save.currentIsland = destIdx;
+    if (!save.treasureCollected[destIdx] && ISLANDS[destIdx].treasure) {
+      const t = ISLANDS[destIdx].treasure;
+      save.coins += t.coins;
+      save.diamonds += t.diamonds;
+      save.treasureCollected[destIdx] = true;
+      persist();
+      showTreasureScreen(t, destName);
+    } else {
+      persist();
+      showScreen('screen-map');
+      renderIsland();
+    }
+  }, 5200);
+}
+
+function showTreasureScreen(treasure, islandName) {
+  showScreen('screen-treasure');
+  document.getElementById('treasureTitle').textContent = 'Сокровище ' + (islandName || '');
+  document.getElementById('treasureSubtitle').textContent = 'Древние богатства этого острова теперь твои...';
+  const chest = document.getElementById('chestSvg');
+  chest.parentElement.classList.remove('chest-open');
+  document.getElementById('lootRow').innerHTML = '';
+  document.getElementById('btnTreasureDone').style.display = 'none';
+
+  setTimeout(() => { chest.parentElement.classList.add('chest-open'); Sound.treasure(); confetti(); }, 500);
+  setTimeout(() => {
+    document.getElementById('lootRow').innerHTML = `<div class="loot-item"><span class="loot-icon">🪙</span>+${treasure.coins}</div><div class="loot-item"><span class="loot-icon">💎</span>+${treasure.diamonds}</div>`;
+    Sound.coin(); Sound.diamond();
+  }, 1400);
+  setTimeout(() => {
+    const btn = document.getElementById('btnTreasureDone');
+    btn.style.display = 'block';
+    btn.onclick = () => { showScreen('screen-map'); renderIsland(); };
+  }, 2200);
+}
+
+/* ============================================================
+   МАГАЗИН, ДОСТИЖЕНИЯ, ДЕЙЛИ
+============================================================ */
+function showShop() {
+  const items = BOOSTS.map(b => {
+    const lvl = save.boosts[b.key] || 0;
+    const maxed = lvl >= b.max;
+    const cost = maxed ? 0 : b.cost * (lvl + 1);
+    const can = !maxed && save.diamonds >= cost;
+    return `<div class="list-item ${maxed?'owned':''}">
+      <div class="li-icon">${b.icon}</div>
+      <div class="li-body"><div class="li-name">${b.name}<span class="li-lvl">ур. ${lvl}/${b.max}</span></div><div class="li-desc">${b.desc}</div></div>
+      <button class="li-btn" ${can?'':'disabled'} data-boost="${b.key}">${maxed ? 'MAX' : cost + ' 💎'}</button>
+    </div>`;
+  }).join('');
+  showOverlay(`<h2>Бусты</h2><p class="trophy-count">У тебя: <b style="color:#8ee0ff">${fmt(save.diamonds)} 💎</b></p><div class="list">${items}</div><button class="main-btn ghost" onclick="document.getElementById('overlay').classList.add('hidden')">Закрыть</button>`);
+  panel.querySelectorAll('button[data-boost]').forEach(btn => {
+    btn.onclick = () => {
+      const key = btn.dataset.boost;
+      const b = BOOSTS.find(x => x.key === key);
+      const lvl = save.boosts[key] || 0;
+      if (lvl >= b.max) return;
+      const cost = b.cost * (lvl + 1);
+      if (save.diamonds < cost) return;
+      save.diamonds -= cost;
+      save.boosts[key] = lvl + 1;
+      Sound.diamond(); persist(); showShop();
+    };
+  });
+}
+function showAchievements() {
+  const items = ACHIEVEMENTS.map(a => {
+    const got = !!save.achievements[a.id];
+    const can = a.check(save);
+    const btn = got ? `<span style="color:#4ee39a;font-weight:900;font-size:16px;">✓</span>`
+      : (can ? `<button class="li-btn claim" data-ach="${a.id}">+${a.reward} 💎</button>` : `<span style="color:#6f6a94;font-size:12px;">${a.reward} 💎</span>`);
+    return `<div class="list-item ${got?'owned':''} ${!got && !can ? 'locked-ach' : ''}">
+      <div class="li-icon">${a.icon}</div>
+      <div class="li-body"><div class="li-name">${a.name}</div><div class="li-desc">${a.desc}</div></div>${btn}
+    </div>`;
+  }).join('');
+  const count = ACHIEVEMENTS.filter(a => save.achievements[a.id]).length;
+  showOverlay(`<h2>Достижения</h2><p class="trophy-count">Открыто: <b style="color:#ffd166">${count} / ${ACHIEVEMENTS.length}</b></p><div class="list">${items}</div><button class="main-btn ghost" onclick="document.getElementById('overlay').classList.add('hidden')">Закрыть</button>`);
+  panel.querySelectorAll('button[data-ach]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.ach;
+      const a = ACHIEVEMENTS.find(x => x.id === id);
+      if (!a || save.achievements[id] || !a.check(save)) return;
+      save.achievements[id] = true;
+      save.diamonds += a.reward;
+      Sound.diamond(); persist(); renderIsland(); showAchievements();
+    };
+  });
+}
+function showDaily() {
+  if (save.lastDaily === today()) {
+    showOverlay(`<h2>Уже получено</h2><p>Возвращайся завтра!</p><button class="main-btn ghost" onclick="document.getElementById('overlay').classList.add('hidden')">ОК</button>`);
+    return;
+  }
+  showOverlay(`<h2>Ежедневный подарок</h2><div class="loot-row" style="margin:20px 0;"><div class="loot-item"><span class="loot-icon">🪙</span>+50</div><div class="loot-item"><span class="loot-icon">💎</span>+1</div></div><button class="main-btn" id="btnClaimDaily">Забрать награду</button>`);
+  document.getElementById('btnClaimDaily').onclick = () => {
+    if (save.lastDaily === today()) return;
+    save.lastDaily = today();
+    save.coins += 50; save.diamonds += 1;
+    Sound.coin(); Sound.diamond(); persist(); hideOverlay(); renderIsland();
+  };
+}
+
+/* ============================================================
+   ВВОД
+============================================================ */
+let pointerStart = null;
+boardEl.addEventListener('pointerdown', e => {
+  if (state.busy) return;
+  const gemEl = e.target.closest('.gem');
+  if (!gemEl) return;
+  pointerStart = { gem: gemEl._gem, x: e.clientX, y: e.clientY };
+});
+boardEl.addEventListener('pointermove', e => {
+  if (!pointerStart) return;
+  const dx = e.clientX - pointerStart.x;
+  const dy = e.clientY - pointerStart.y;
+  if (Math.hypot(dx, dy) < 22) return;
+  const gem = pointerStart.gem;
+  pointerStart = null;
+  if (state.busy || !gem) return;
+  let dr = 0, dc = 0;
+  if (Math.abs(dx) > Math.abs(dy)) dc = dx > 0 ? 1 : -1;
+  else dr = dy > 0 ? 1 : -1;
+  const nr = gem.row + dr, nc = gem.col + dc;
+  if (inB(nr, nc) && board[nr][nc]) { clearSelection(); trySwap(gem, board[nr][nc]); }
+});
+boardEl.addEventListener('pointerup', e => {
+  if (!pointerStart) return;
+  const gem = pointerStart.gem;
+  pointerStart = null;
+  if (gem) onGemClick(gem);
+});
+boardEl.addEventListener('pointercancel', () => { pointerStart = null; });
+
+/* ============================================================
+   КНОПКИ
+============================================================ */
+document.getElementById('btnBackMap').addEventListener('click', () => {
+  state.active = false; state.busy = false; clearSelection();
+  showScreen('screen-map'); renderIsland();
+});
+document.getElementById('btnBackMap2').addEventListener('click', () => { showScreen('screen-map'); renderIsland(); });
+document.getElementById('btnShipyard').addEventListener('click', () => { renderShipyard(); showScreen('screen-ship'); });
+document.getElementById('btnHammer').addEventListener('click', () => {
+  if (state.hammerLeft <= 0 || state.busy) return;
+  state.hammerMode = !state.hammerMode; clearSelection(); updateHUD();
+});
+document.getElementById('btnShuffle').addEventListener('click', () => { if (state.busy) return; useShuffle(); });
+document.getElementById('btnShop').addEventListener('click', showShop);
+document.getElementById('btnAchievements').addEventListener('click', showAchievements);
+document.getElementById('btnDaily').addEventListener('click', showDaily);
+
+/* ============================================================
+   ИНИЦИАЛИЗАЦИЯ
+============================================================ */
+buildCells();
+newBoard();
+renderIsland();
+showScreen('screen-map');
+
+if (!save.bonusesGiven.welcome) {
+  save.coins += 100;
+  save.diamonds += 5;
+  save.bonusesGiven.welcome = true;
+  persist();
+  setTimeout(() => {
+    confetti(); Sound.fanfare();
+    showOverlay(`<h2>🎁 Добро пожаловать!</h2><p>Капитан, тебя ждёт путешествие по далёким островам!</p><p style="font-size:13px;color:#9d97c9;line-height:1.6;margin-top:10px">Собирай кристаллы, зарабатывай монеты,<br>строй корабли по деталям и находи сокровища.</p><div class="loot-row" style="margin:20px 0;"><div class="loot-item"><span class="loot-icon">🪙</span>+100</div><div class="loot-item"><span class="loot-icon">💎</span>+5</div></div><button class="main-btn" id="btnWelcomeOk">В путь!</button>`);
+    document.getElementById('btnWelcomeOk').onclick = () => { hideOverlay(); renderIsland(); };
+  }, 500);
+}
+
+setTimeout(() => {
+  for (let i = 1; i < save.currentIsland + 1; i++) {
+    if (!save.treasureCollected[i] && ISLANDS[i].treasure) {
+      const t = ISLANDS[i].treasure;
+      save.coins += t.coins; save.diamonds += t.diamonds;
+      save.treasureCollected[i] = true;
+      persist(); showTreasureScreen(t, ISLANDS[i].name); break;
+    }
+  }
+}, 350);
+
+window.__reset = () => {
+  ['pirateSave_v1','pirateSave_v2','pirateSave_v3','pirateSave_v4'].forEach(k => localStorage.removeItem(k));
+  location.reload();
+};
+
+})();
+</script>
+</body>
+</html>
